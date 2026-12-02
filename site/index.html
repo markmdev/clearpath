@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ClearPath · Will the sofa get round the corner?</title>
+  <meta name="description" content="ClearPath checks every delivery box against your own measured route, in your browser, and asks the seller's agent for another way to deliver when one box won't fit.">
+  <link rel="stylesheet" href="./site/style.css">
+  <script type="module" src="./site/app.js"></script>
+</head>
+<body data-phase="loading">
+  <main class="shell">
+    <section class="panel" aria-labelledby="headline">
+      <header class="brand">
+        <span class="wordmark">ClearPath</span>
+        <span class="sample-badge">Sample flat</span>
+      </header>
+      <div class="story" aria-live="polite">
+        <p class="kicker">Halden sofa · third-floor walk-up</p>
+        <h1 id="headline">Will one big box get round this corner?</h1>
+        <p id="detail" class="detail">Sample walk-up flat. The shopper's sofa arrives in one carton.</p>
+      </div>
+      <ul class="options" aria-label="Delivery options">
+        <li class="option" id="option-one" data-tone="pending">
+          <svg class="option-icon" viewBox="0 0 48 24" aria-hidden="true"><rect x="2" y="5" width="44" height="14" rx="1.5"/></svg>
+          <div><strong>One big box</strong><span class="status"><span class="glyph" aria-hidden="true"></span><span id="one-status">Checking the route…</span></span></div>
+        </li>
+        <li class="option" id="option-three" data-tone="idle">
+          <svg class="option-icon" viewBox="0 0 48 24" aria-hidden="true"><rect x="2" y="5" width="13" height="14" rx="1.5"/><rect x="17.5" y="5" width="13" height="14" rx="1.5"/><rect x="33" y="5" width="13" height="14" rx="1.5"/></svg>
+          <div><strong>Three smaller boxes</strong><span class="status"><span class="glyph" aria-hidden="true"></span><span id="three-status">Not tried yet</span></span></div>
+        </li>
+      </ul>
+      <div class="actions">
+        <button id="swap" class="primary" type="button" hidden>Try the sample swap</button>
+        <button id="replay" class="quiet" type="button" hidden>Replay</button>
+      </div>
+      <section class="live" aria-labelledby="ask">
+        <div class="live-row">
+          <button id="ask" class="live-button" type="button"><span class="live-dot" aria-hidden="true"></span>Ask SplitBox</button>
+          <p class="live-note">Ask the seller's own agent for another way to deliver.</p>
+        </div>
+        <div id="ask-result" class="ask-result" aria-live="polite" hidden></div>
+      </section>
+      <footer class="controls">
+        <label class="switch">
+          <input type="checkbox" id="leaf" role="switch">
+          <span class="track" aria-hidden="true"></span>
+          <span>Door leaf removed</span>
+        </label>
+        <span id="door-readout" class="readout">Flat door: 755 mm clear</span>
+      </footer>
+    </section>
+    <section class="stage-wrap" aria-label="Floor plan">
+      <canvas id="stage" role="img" aria-label="Floor plan: one big sofa box is moving along the hall toward a corner."></canvas>
+      <p class="stage-tag" id="stage-tag" aria-hidden="true" hidden>Three smaller boxes</p>
+      <p class="stage-note" aria-hidden="true">Sample data · flat route check</p>
+    </section>
+  </main>
+
+  <dialog id="consent" class="consent" aria-labelledby="consent-title">
+    <div id="consent-choice">
+      <p class="consent-site"><span class="site-mark" aria-hidden="true">S</span><span id="consent-host">SplitBox</span></p>
+      <h2 id="consent-title">Ask SplitBox for another way to deliver?</h2>
+      <p>SplitBox's own agent suggests a different packing for this sofa. ClearPath then checks every box on your route, here in this tab.</p>
+      <p class="promise">Your floorplan stays here.</p>
+      <p class="sent-label">SplitBox gets only this:</p>
+      <blockquote id="consent-brief" class="brief"></blockquote>
+      <div class="consent-actions">
+        <button id="consent-deny" class="quiet" type="button">Don't allow</button>
+        <button id="consent-allow" class="primary" type="button">Allow</button>
+      </div>
+    </div>
+    <div id="consent-key" hidden>
+      <h2>Connect your AI account</h2>
+      <p>SplitBox's agent runs in this tab on your own Otari account. You pay for your own model calls.</p>
+      <button id="key-connect" class="primary" type="button">Connect with Otari</button>
+      <form id="key-form" class="key-form">
+        <label for="key-input">Or paste an Otari key</label>
+        <div class="key-row">
+          <input id="key-input" type="password" autocomplete="off" spellcheck="false" placeholder="otk_…">
+          <button class="quiet" type="submit">Use key</button>
+        </div>
+      </form>
+      <p id="key-note" class="key-note" aria-live="polite"></p>
+      <div class="consent-actions">
+        <button id="key-cancel" class="quiet" type="button">Cancel</button>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>

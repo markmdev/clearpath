@@ -1,0 +1,7 @@
+{
+  "name": "splitbox-test-publisher",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "../dist/splitbox", "html_handling": "auto-trailing-slash" }
+}

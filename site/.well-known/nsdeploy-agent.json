@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "clearpath_scout",
+  "front_man": "delivery_scout",
+  "available": false,
+  "reason": "This is a static bundle; a public MCP facade requires an application host."
+}

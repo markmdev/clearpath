@@ -1,0 +1,52 @@
+{
+  "contract": "clearpath-offer/v1",
+  "publisher": "SplitBox",
+  "test_publisher": true,
+  "records_version": "2026-12-02.1",
+  "skus": [
+    {
+      "sku": "SBX-HALDEN-3S",
+      "name": "Halden three-seat sofa",
+      "variants": [
+        { "variant": "oat-linen", "label": "Oat linen" },
+        { "variant": "charcoal-velvet", "label": "Charcoal velvet" }
+      ],
+      "modes": [
+        {
+          "mode_id": "HAL-ASM-1",
+          "label": "Assembled sofa, one carton",
+          "packages": [
+            { "package_id": "HAL-ASM", "label": "Assembled sofa carton", "size": "2240 × 960 × 700 mm", "carry": ["flat", "on-side"], "rigid": true }
+          ],
+          "assembly": [],
+          "operations": ["home_delivery", "curbside_drop"]
+        },
+        {
+          "mode_id": "HAL-SEC-3",
+          "label": "Three section cartons",
+          "packages": [
+            { "package_id": "HAL-SEC-L", "label": "Left arm section", "size": "1020 × 965 × 660 mm", "carry": ["flat", "on-side"], "rigid": true },
+            { "package_id": "HAL-SEC-R", "label": "Right arm section", "size": "1020 × 965 × 660 mm", "carry": ["flat", "on-side"], "rigid": true },
+            { "package_id": "HAL-SEC-M", "label": "Middle section", "size": "1020 × 965 × 660 mm", "carry": ["flat", "on-side"], "rigid": true }
+          ],
+          "assembly": [
+            { "step": "Clip the middle section between the two arm sections.", "needs": ["HAL-SEC-L", "HAL-SEC-M", "HAL-SEC-R"], "tools": "none" }
+          ],
+          "operations": ["curbside_drop"]
+        },
+        {
+          "mode_id": "HAL-FRAME-2",
+          "label": "Frame carton and cushion bale",
+          "packages": [
+            { "package_id": "HAL-FRAME", "label": "Frame carton", "size": "2180 × 900 × 420 mm", "carry": ["flat", "on-side"], "rigid": true },
+            { "package_id": "HAL-CUSH", "label": "Cushion bale", "size": "1150 × 720 × 520 mm", "carry": ["flat", "on-side", "on-end"], "rigid": false }
+          ],
+          "assembly": [
+            { "step": "Screw the back and arms onto the frame, then lay in the cushions.", "needs": ["HAL-FRAME", "HAL-CUSH"], "tools": "screwdriver" }
+          ],
+          "operations": ["curbside_drop"]
+        }
+      ]
+    }
+  ]
+}

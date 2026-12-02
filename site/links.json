@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "networks": {
+    "clearpath_scout": {
+      "delivery_offers": "SPLITBOX_ORIGIN/splitbox_offers"
+    }
+  }
+}

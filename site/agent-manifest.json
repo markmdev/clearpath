@@ -1,0 +1,52 @@
+{
+  "brand": "ClearPath",
+  "networks": [
+    {
+      "name": "clearpath_scout",
+      "front_man": "delivery_scout",
+      "hocon": "./clearpath_scout.network.json",
+      "description": "A buyer's agent for a shopper whose sofa won't get round their stairs or hall. It asks the seller's own agent for another way to deliver the same sofa, with a short public brief; the shopper's tab then checks every package against the shopper's measurements, which never leave the tab.",
+      "tags": ["agentified-website"],
+      "sample_queries": [
+        "Product: Halden three-seat sofa (SBX-HALDEN-3S), oat linen. Brief: deliver into the home; no unpacking in shared hallways or stairwells. Answer with a clearpath-offer/v1 proposal."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": ["SPLITBOX_ORIGIN"],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Only the seller linked as delivery_offers, after the shopper allows it."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "clearpath_scout",
+    "front_man": "delivery_scout",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": { "primary": "#1f2a30" },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      { "network": "clearpath_scout", "front_man": "delivery_scout", "aliases": ["clearpath_scout", "delivery_scout"], "url": "clearpath_scout" }
+    ],
+    "imports": [
+      { "network": "clearpath_scout", "reference": "delivery_offers", "contract": "clearpath-offer/v1" }
+    ],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  }
+}

@@ -1,0 +1,1740 @@
+{
+ "version": 1,
+ "frozen": "2026-12-02",
+ "note": "Frozen before the solver was run against them. Expected labels come from primitive geometry, oracle-checked witness paths or oracle slice proofs (test/oracle.js), never from fit-kit.",
+ "fixtures": [
+  {
+   "id": "strip-clear",
+   "group": "strip",
+   "title": "Doorway with room on both sides",
+   "checks": [
+    {
+     "expect": "fits",
+     "source": "witness",
+     "input": {
+      "route": {
+       "name": "Straight doorway",
+       "tolerance": "10 mm",
+       "elements": [
+        {
+         "kind": "straight",
+         "label": "Landing",
+         "width": "1200 mm",
+         "length": "2600 mm"
+        },
+        {
+         "kind": "door",
+         "label": "Doorway",
+         "clear": "820 mm",
+         "wall": "120 mm"
+        },
+        {
+         "kind": "room",
+         "label": "Room",
+         "width": "3000 mm",
+         "length": "3000 mm"
+        }
+       ]
+      },
+      "packages": [
+       {
+        "id": "cabinet-carton",
+        "label": "Cabinet carton",
+        "size": "1800 × 700 × 600 mm",
+        "carry": "flat",
+        "goal": {
+         "element": 2,
+         "along": "2000 mm"
+        }
+       }
+      ]
+     },
+     "witness": [
+      [
+       {
+        "at": 0,
+        "along": "1300 mm"
+       },
+       {
+        "at": 2,
+        "along": "2000 mm"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "strip-touch",
+   "group": "strip",
+   "title": "Narrowest side exactly equals the doorway: contact isn't clear",
+   "checks": [
+    {
+     "expect": "blocked",
+     "source": "opening",
+     "input": {
+      "route": {
+       "name": "Straight doorway",
+       "tolerance": "10 mm",
+       "elements": [
+        {
+         "kind": "straight",
+         "label": "Landing",
+         "width": "1200 mm",
+         "length": "2600 mm"
+        },
+        {
+         "kind": "door",
+         "label": "Doorway",
+         "clear": "760 mm",
+         "wall": "120 mm"
+        },
+        {
+         "kind": "room",
+         "label": "Room",
+         "width": "3000 mm",
+         "length": "3000 mm"
+        }
+       ]
+      },
+      "packages": [
+       {
+        "id": "cabinet-carton",
+        "label": "Cabinet carton",
+        "size": "1800 × 760 × 600 mm",
+        "carry": "flat",
+        "goal": {
+         "element": 2,
+         "along": "2000 mm"
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "strip-narrow",
+   "group": "strip",
+   "title": "Doorway narrower than the box's narrowest side",
+   "checks": [
+    {
+     "expect": "blocked",
+     "source": "opening",
+     "input": {
+      "route": {
+       "name": "Straight doorway",
+       "tolerance": "10 mm",
+       "elements": [
+        {
+         "kind": "straight",
+         "label": "Landing",
+         "width": "1200 mm",
+         "length": "2600 mm"
+        },
+        {
+         "kind": "door",
+         "label": "Doorway",
+         "clear": "740 mm",
+         "wall": "120 mm"
+        },
+        {
+         "kind": "room",
+         "label": "Room",
+         "width": "3000 mm",
+         "length": "3000 mm"
+        }
+       ]
+      },
+      "packages": [
+       {
+        "id": "cabinet-carton",
+        "label": "Cabinet carton",
+        "size": "1800 × 760 × 600 mm",
+        "carry": "flat",
+        "goal": {
+         "element": 2,
+         "along": "2000 mm"
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "strip-leaf",
+   "group": "strip",
+   "title": "Measured open leaf blocks; removing that leaf clears",
+   "checks": [
+    {
+     "name": "leaf on",
+     "expect": "blocked",
+     "source": "opening",
+     "input": {
+      "route": {
+       "name": "Straight doorway",
+       "tolerance": "10 mm",
+       "elements": [
+        {
+         "kind": "straight",
+         "label": "Landing",
+         "width": "1200 mm",
+         "length": "2600 mm"
+        },
+        {
+         "kind": "door",
+         "label": "Doorway",
+         "clear": "800 mm",
+         "wall": "120 mm",
+         "leaf": {
+          "side": "left",
+          "intrusion": "45 mm",
+          "depth": "820 mm"
+         }
+        },
+        {
+         "kind": "room",
+         "label": "Room",
+         "width": "3000 mm",
+         "length": "3000 mm"
+        }
+       ]
+      },
+      "packages": [
+       {
+        "id": "cabinet-carton",
+        "label": "Cabinet carton",
+        "size": "1800 × 770 × 600 mm",
+        "carry": "flat",
+        "goal": {
+         "element": 2,
+         "along": "2000 mm"
+        }
+       }
+      ]
+     }
+    },
+    {
+     "name": "leaf removed",
+     "expect": "fits",
+     "source": "witness",
+     "input": {
+      "route": {
+       "name": "Straight doorway",
+       "tolerance": "10 mm",
+       "elements": [
+        {
+         "kind": "straight",
+         "label": "Landing",
+         "width": "1200 mm",
+         "length": "2600 mm"
+        },
+        {
+         "kind": "door",
+         "label": "Doorway",
+         "clear": "800 mm",
+         "wall": "120 mm",
+         "leaf": {
+          "side": "left",
+          "intrusion": "45 mm",
+          "depth": "820 mm",
+          "removed": true
+         }
+        },
+        {
+         "kind": "room",
+         "label": "Room",
+         "width": "3000 mm",
+         "length": "3000 mm"
+        }
+       ]
+      },
+      "packages": [
+       {
+        "id": "cabinet-carton",
+        "label": "Cabinet carton",
+        "size": "1800 × 770 × 600 mm",
+        "carry": "flat",
+        "goal": {
+         "element": 2,
+         "along": "2000 mm"
+        }
+       }
+      ]
+     },
+     "witness": [
+      [
+       {
+        "at": 0,
+        "along": "1300 mm"
+       },
+       {
+        "at": 2,
+        "along": "2000 mm"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "corner-equal-above",
+   "group": "corner",
+   "title": "Equal halls, longer than the ideal ladder bound",
+   "checks": [
+    {
+     "expect": "blocked",
+     "source": "ladder",
+     "turn": 1,
+     "input": {
+      "route": {
+       "name": "Hallway corner",
+       "tolerance": "10 mm",
+       "elements": [
+        {
+         "kind": "straight",
+         "label": "First hall",
+         "width": "900 mm",
+         "length": "3200 mm"
+        },
+        {
+         "kind": "turn",
+         "label": "Corner",
+         "dir": "left",
+         "width": "900 mm"
+        },
+        {
+         "kind": "straight",
+         "label": "Second hall",
+         "width": "900 mm",
+         "length": "4000 mm"
+        }
+       ]
+      },
+      "packages": [
+       {
+        "id": "rug-tube",
+        "label": "Rug tube",
+        "size": "2600 × 250 × 250 mm",
+        "carry": "flat",
+        "start": {
+         "element": 0,
+         "along": "1650 mm"
+        },
+        "goal": {
+         "element": 2,
+         "along": "2200 mm"
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "corner-equal-below",
+   "group": "corner",
+   "title": "Equal halls, a slim plank below the ideal ladder bound",
+   "checks": [
+    {
+     "expect": "fits",
+     "source": "witness",
+     "input": {
+      "route": {
+       "name": "Hallway corner",
+       "tolerance": "10 mm",
+       "elements": [
+        {
+         "kind": "straight",
+         "label": "First hall",
+         "width": "900 mm",
+         "length": "3200 mm"
+        },
+        {
+         "kind": "turn",
+         "label": "Corner",
+         "dir": "left",
+         "width": "900 mm"
+        },
+        {
+         "kind": "straight",
+         "label": "Second hall",
+         "width": "900 mm",
+         "length": "4000 mm"
+        }
+       ]
+      },
+      "packages": [
+       {
+        "id": "shelf-plank-carton",
+        "label": "Shelf plank carton",
+        "size": "1700 × 250 × 120 mm",
+        "carry": "flat",
+        "start": {
+         "element": 0,
+         "along": "1650 mm"
+        },
+        "goal": {
+         "element": 2,
+         "along": "2200 mm"
+        }
+       }
+      ]
+     },
+     "witness": [
+      [
+       {
+        "at": 0,
+        "along": "1650 mm"
+       },
+       {
+        "sweep": 1,
+        "steps": 45
+       },
+       {
+        "at": 2,
+        "along": "2200 mm"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "corner-unequal-above",
+   "group": "corner",
+   "title": "Unequal halls, longer than the ideal ladder bound",
+   "checks": [
+    {
+     "expect": "blocked",
+     "source": "ladder",
+     "turn": 1,
+     "input": {
+      "route": {
+       "name": "Hallway corner",
+       "tolerance": "10 mm",
+       "elements": [
+        {
+         "kind": "straight",
+         "label": "First hall",
+         "width": "1100 mm",
+         "length": "3200 mm"
+        },
+        {
+         "kind": "turn",
+         "label": "Corner",
+         "dir": "left",
+         "width": "800 mm"
+        },
+        {
+         "kind": "straight",
+         "label": "Second hall",
+         "width": "800 mm",
+         "length": "4000 mm"
+        }
+       ]
+      },
+      "packages": [
+       {
+        "id": "rug-tube",
+        "label": "Rug tube",
+        "size": "2750 × 250 × 250 mm",
+        "carry": "flat",
+        "start": {
+         "element": 0,
+         "along": "1650 mm"
+        },
+        "goal": {
+         "element": 2,
+         "along": "2200 mm"
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "corner-unequal-below-ladder-only",
+   "group": "corner",
+   "title": "Unequal halls: below the ladder bound, but a 250 mm wide box still can't turn",
+   "checks": [
+    {
+     "expect": "blocked",
+     "source": "turn-bound",
+     "proof": {
+      "turn": 1,
+      "gate": 2,
+      "slices": [
+       48.6,
+       135
+      ]
+     },
+     "input": {
+      "route": {
+       "name": "Hallway corner",
+       "tolerance": "10 mm",
+       "elements": [
+        {
+         "kind": "straight",
+         "label": "First hall",
+         "width": "1100 mm",
+         "length": "3200 mm"
+        },
+        {
+         "kind": "turn",
+         "label": "Corner",
+         "dir": "left",
+         "width": "800 mm"
+        },
+        {
+         "kind": "straight",
+         "label": "Second hall",
+         "width": "800 mm",
+         "length": "4000 mm"
+        }
+       ]
+      },
+      "packages": [
+       {
+        "id": "bed-rail-carton",
+        "label": "Bed rail carton",
+        "size": "2400 × 250 × 120 mm",
+        "carry": "flat",
+        "start": {
+         "element": 0,
+         "along": "1650 mm"
+        },
+        "goal": {
+         "element": 2,
+         "along": "2200 mm"
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "box-asymmetric-clear",
+   "group": "finite",
+   "title": "Wide hall into a narrow hall, box turns",
+   "checks": [
+    {
+     "expect": "fits",
+     "source": "witness",
+     "input": {
+      "route": {
+       "name": "Asymmetric corner",
+       "tolerance": "10 mm",
+       "elements": [
+        {
+         "kind": "straight",
+         "label": "First hall",
+         "width": "1200 mm",
+         "length": "3200 mm"
+        },
+        {
+         "kind": "turn",
+         "label": "Corner",
+         "dir": "left",
+         "width": "850 mm"
+        },
+        {
+         "kind": "straight",
+         "label": "Second hall",
+         "width": "850 mm",
+         "length": "4000 mm"
+        }
+       ]
+      },
+      "packages": [
+       {
+        "id": "desk-carton",
+        "label": "Desk carton",
+        "size": "1450 × 600 × 500 mm",
+        "carry": "flat",
+        "start": {
+         "element": 0,
+         "along": "1650 mm"
+        },
+        "goal": {
+         "element": 2,
+         "along": "2200 mm"
+        }
+       }
+      ]
+     },
+     "witness": [
+      [
+       {
+        "at": 0,
+        "along": "1650 mm"
+       },
+       {
+        "sweep": 1,
+        "steps": 45
+       },
+       {
+        "at": 2,
+        "along": "2200 mm"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "box-asymmetric-blocked",
+   "group": "finite",
+   "title": "Wide hall into a narrow hall, box too long to turn",
+   "checks": [
+    {
+     "expect": "blocked",
+     "source": "turn-bound",
+     "proof": {
+      "turn": 1,
+      "gate": 2,
+      "slices": [
+       51.2,
+       135
+      ]
+     },
+     "input": {
+      "route": {
+       "name": "Asymmetric corner",
+       "tolerance": "10 mm",
+       "elements": [
+        {
+         "kind": "straight",
+         "label": "First hall",
+         "width": "1200 mm",
+         "length": "3200 mm"
+        },
+        {
+         "kind": "turn",
+         "label": "Corner",
+         "dir": "left",
+         "width": "850 mm"
+        },
+        {
+         "kind": "straight",
+         "label": "Second hall",
+         "width": "850 mm",
+         "length": "4000 mm"
+        }
+       ]
+      },
+      "packages": [
+       {
+        "id": "wardrobe-carton",
+        "label": "Wardrobe carton",
+        "size": "1900 × 600 × 500 mm",
+        "carry": "flat",
+        "start": {
+         "element": 0,
+         "along": "1650 mm"
+        },
+        "goal": {
+         "element": 2,
+         "along": "2200 mm"
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "box-side-door-clear",
+   "group": "finite",
+   "title": "Side door off a hallway, box swings in",
+   "checks": [
+    {
+     "expect": "fits",
+     "source": "witness",
+     "input": {
+      "route": {
+       "name": "Side door off a hallway",
+       "tolerance": "10 mm",
+       "elements": [
+        {
+         "kind": "straight",
+         "label": "Hallway",
+         "width": "1000 mm",
+         "length": "3000 mm"
+        },
+        {
+         "kind": "turn",
+         "label": "Side door turn",
+         "dir": "left",
+         "width": "800 mm",
+         "overrun": "1500 mm"
+        },
+        {
+         "kind": "door",
+         "label": "Bedroom door",
+         "clear": "800 mm",
+         "wall": "120 mm"
+        },
+        {
+         "kind": "room",
+         "label": "Bedroom",
+         "width": "3200 mm",
+         "length": "3000 mm"
+        }
+       ]
+      },
+      "packages": [
+       {
+        "id": "dresser-carton",
+        "label": "Dresser carton",
+        "size": "1150 × 600 × 500 mm",
+        "carry": "flat",
+        "start": {
+         "element": 0,
+         "along": "1500 mm"
+        },
+        "goal": {
+         "element": 3,
+         "along": "1500 mm"
+        }
+       }
+      ]
+     },
+     "witness": [
+      [
+       {
+        "at": 0,
+        "along": "1500 mm"
+       },
+       {
+        "sweep": 1,
+        "steps": 45
+       },
+       {
+        "at": 3,
+        "along": "1500 mm"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "box-side-door-blocked",
+   "group": "finite",
+   "title": "Side door off a hallway, box too long to swing in",
+   "checks": [
+    {
+     "expect": "blocked",
+     "source": "slice",
+     "proof": {
+      "gate": 2,
+      "slices": [
+       25,
+       155
+      ]
+     },
+     "input": {
+      "route": {
+       "name": "Side door off a hallway",
+       "tolerance": "10 mm",
+       "elements": [
+        {
+         "kind": "straight",
+         "label": "Hallway",
+         "width": "1000 mm",
+         "length": "3000 mm"
+        },
+        {
+         "kind": "turn",
+         "label": "Side door turn",
+         "dir": "left",
+         "width": "800 mm",
+         "overrun": "1500 mm"
+        },
+        {
+         "kind": "door",
+         "label": "Bedroom door",
+         "clear": "800 mm",
+         "wall": "120 mm"
+        },
+        {
+         "kind": "room",
+         "label": "Bedroom",
+         "width": "3200 mm",
+         "length": "3000 mm"
+        }
+       ]
+      },
+      "packages": [
+       {
+        "id": "wardrobe-carton",
+        "label": "Wardrobe carton",
+        "size": "2000 × 600 × 500 mm",
+        "carry": "flat",
+        "start": {
+         "element": 0,
+         "along": "1500 mm"
+        },
+        "goal": {
+         "element": 3,
+         "along": "1500 mm"
+        }
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "box-rotated-start",
+   "group": "finite",
+   "title": "Plan drawn at 27°, box starts 20° off the doorway's line",
+   "checks": [
+    {
+     "expect": "fits",
+     "source": "witness",
+     "input": {
+      "route": {
+       "name": "Rotated plan",
+       "tolerance": "10 mm",
+       "transform": {
+        "deg": 27
+       },
+       "elements": [
+        {
+         "kind": "straight",
+         "label": "Lobby",
+         "width": "1900 mm",
+         "length": "2300 mm"
+        },
+        {
+         "kind": "door",
+         "label": "Doorway",
+         "clear": "850 mm",
+         "wall": "120 mm"
+        },
+        {
+         "kind": "room",
+         "label": "Room",
+         "width": "3000 mm",
+         "length": "3000 mm"
+        }
+       ]
+      },
+      "packages": [
+       {
+        "id": "bookcase-carton",
+        "label": "Bookcase carton",
+        "size": "1600 × 700 × 600 mm",
+        "carry": "flat",
+        "start": {
+         "element": 0,
+         "along": "1150 mm",
+         "turn": 20
+        },
+        "goal": {
+         "element": 2,
+         "along": "1500 mm"
+        }
+       }
+      ]
+     },
+     "witness": [
+      [
+       {
+        "at": 0,
+        "along": "1150 mm",
+        "turn": 20
+       },
+       {
+        "at": 0,
+        "along": "1150 mm"
+       },
+       {
+        "at": 2,
+        "along": "1500 mm"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "box-between-samples-clip",
+   "group": "finite",
+   "title": "Keyframe animation clears at every sample but clips a pipe between them",
+   "checks": [
+    {
+     "expect": "fits",
+     "source": "witness",
+     "input": {
+      "route": {
+       "name": "Corner with a riser pipe",
+       "tolerance": "10 mm",
+       "elements": [
+        {
+         "kind": "straight",
+         "label": "First hall",
+         "width": "1200 mm",
+         "length": "3200 mm",
+         "protrusions": [
+          {
+           "label": "Riser pipe",
+           "side": "right",
+           "at": "2500 mm",
+           "depth": "140 mm",
+           "thickness": "60 mm"
+          }
+         ]
+        },
+        {
+         "kind": "turn",
+         "label": "Corner",
+         "dir": "left",
+         "width": "1100 mm"
+        },
+        {
+         "kind": "straight",
+         "label": "Second hall",
+         "width": "1100 mm",
+         "length": "4000 mm"
+        }
+       ]
+      },
+      "packages": [
+       {
+        "id": "sideboard-carton",
+        "label": "Sideboard carton",
+        "size": "1500 × 600 × 500 mm",
+        "carry": "flat",
+        "start": {
+         "element": 0,
+         "along": "1650 mm"
+        },
+        "goal": {
+         "element": 2,
+         "along": "2200 mm"
+        }
+       }
+      ]
+     },
+     "witness": [
+      [
+       {
+        "at": 0,
+        "along": "1650 mm"
+       },
+       {
+        "sweep": 1,
+        "steps": 45
+       },
+       {
+        "at": 2,
+        "along": "2200 mm"
+       }
+      ]
+     ],
+     "naive": {
+      "frames": [
+       {
+        "at": 0,
+        "along": "1760 mm",
+        "across": "-90 mm",
+        "turn": -12
+       },
+       {
+        "at": 0,
+        "along": "1760 mm",
+        "across": "-90 mm",
+        "turn": 12
+       }
+      ],
+      "everyMm": 250,
+      "everyDeg": 10
+     }
+    }
+   ]
+  },
+  {
+   "id": "walkup-original-door",
+   "group": "walk-up",
+   "title": "Original 89″ × 37″ box at the 31.5″ door, leaf on and leaf off",
+   "checks": [
+    {
+     "name": "leaf on (31.5 in)",
+     "expect": "blocked",
+     "source": "opening",
+     "input": {
+      "route": {
+       "name": "Original walk-up spec",
+       "tolerance": "10 mm",
+       "elements": [
+        {
+         "kind": "straight",
+         "label": "Landing",
+         "width": "48 in",
+         "length": "110 in"
+        },
+        {
+         "kind": "door",
+         "label": "Flat door",
+         "clear": "33.25 in",
+         "wall": "4.5 in",
+         "leaf": {
+          "side": "left",
+          "intrusion": "1.75 in",
+          "depth": "32 in"
+         }
+        },
+        {
+         "kind": "straight",
+         "label": "Hall",
+         "width": "40 in",
+         "length": "96 in"
+        },
+        {
+         "kind": "turn",
+         "label": "Hall corner",
+         "dir": "left",
+         "width": "38 in"
+        },
+        {
+         "kind": "straight",
+         "label": "Inner hall",
+         "width": "38 in",
+         "length": "100 in"
+        },
+        {
+         "kind": "room",
+         "label": "Living room",
+         "width": "130 in",
+         "length": "120 in"
+        }
+       ]
+      },
+      "packages": [
+       {
+        "id": "sofa-box",
+        "label": "Sofa box",
+        "size": "89 × 37 × 35 in",
+        "carry": "flat"
+       }
+      ]
+     }
+    },
+    {
+     "name": "leaf removed (33.25 in)",
+     "expect": "blocked",
+     "source": "opening",
+     "input": {
+      "route": {
+       "name": "Original walk-up spec",
+       "tolerance": "10 mm",
+       "elements": [
+        {
+         "kind": "straight",
+         "label": "Landing",
+         "width": "48 in",
+         "length": "110 in"
+        },
+        {
+         "kind": "door",
+         "label": "Flat door",
+         "clear": "33.25 in",
+         "wall": "4.5 in",
+         "leaf": {
+          "side": "left",
+          "intrusion": "1.75 in",
+          "depth": "32 in",
+          "removed": true
+         }
+        },
+        {
+         "kind": "straight",
+         "label": "Hall",
+         "width": "40 in",
+         "length": "96 in"
+        },
+        {
+         "kind": "turn",
+         "label": "Hall corner",
+         "dir": "left",
+         "width": "38 in"
+        },
+        {
+         "kind": "straight",
+         "label": "Inner hall",
+         "width": "38 in",
+         "length": "100 in"
+        },
+        {
+         "kind": "room",
+         "label": "Living room",
+         "width": "130 in",
+         "length": "120 in"
+        }
+       ]
+      },
+      "packages": [
+       {
+        "id": "sofa-box",
+        "label": "Sofa box",
+        "size": "89 × 37 × 35 in",
+        "carry": "flat"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "walkup-hero-one-box",
+   "group": "walk-up",
+   "title": "Hero: one 3-seat sofa carton on its narrow face gets through the door, jams at the hall corner",
+   "checks": [
+    {
+     "expect": "blocked",
+     "source": "turn-bound",
+     "proof": {
+      "turn": 3,
+      "gate": 4,
+      "slices": [
+       47,
+       135
+      ]
+     },
+     "input": {
+      "route": {
+       "name": "Third-floor walk-up",
+       "tolerance": "10 mm",
+       "elements": [
+        {
+         "kind": "straight",
+         "label": "Stair landing",
+         "width": "1100 mm",
+         "length": "2600 mm"
+        },
+        {
+         "kind": "door",
+         "label": "Flat door",
+         "clear": "800 mm",
+         "wall": "120 mm",
+         "height": "2030 mm",
+         "leaf": {
+          "side": "left",
+          "intrusion": "45 mm",
+          "depth": "820 mm"
+         }
+        },
+        {
+         "kind": "straight",
+         "label": "Entry hall",
+         "width": "1000 mm",
+         "length": "2400 mm"
+        },
+        {
+         "kind": "turn",
+         "label": "Hall corner",
+         "dir": "left",
+         "width": "950 mm"
+        },
+        {
+         "kind": "straight",
+         "label": "Inner hall",
+         "width": "950 mm",
+         "length": "2700 mm"
+        },
+        {
+         "kind": "room",
+         "label": "Living room",
+         "width": "3400 mm",
+         "length": "3000 mm"
+        }
+       ]
+      },
+      "packages": [
+       {
+        "id": "one-big-box",
+        "label": "One big box",
+        "size": "2240 × 960 × 700 mm",
+        "carry": "on-side"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "walkup-hero-three-boxes",
+   "group": "walk-up",
+   "title": "Hero: three modular section cartons each take the same corner and park as one sofa",
+   "checks": [
+    {
+     "expect": "fits",
+     "source": "witness",
+     "input": {
+      "route": {
+       "name": "Third-floor walk-up",
+       "tolerance": "10 mm",
+       "elements": [
+        {
+         "kind": "straight",
+         "label": "Stair landing",
+         "width": "1100 mm",
+         "length": "2600 mm"
+        },
+        {
+         "kind": "door",
+         "label": "Flat door",
+         "clear": "800 mm",
+         "wall": "120 mm",
+         "height": "2030 mm",
+         "leaf": {
+          "side": "left",
+          "intrusion": "45 mm",
+          "depth": "820 mm"
+         }
+        },
+        {
+         "kind": "straight",
+         "label": "Entry hall",
+         "width": "1000 mm",
+         "length": "2400 mm"
+        },
+        {
+         "kind": "turn",
+         "label": "Hall corner",
+         "dir": "left",
+         "width": "950 mm"
+        },
+        {
+         "kind": "straight",
+         "label": "Inner hall",
+         "width": "950 mm",
+         "length": "2700 mm"
+        },
+        {
+         "kind": "room",
+         "label": "Living room",
+         "width": "3400 mm",
+         "length": "3000 mm"
+        }
+       ]
+      },
+      "packages": [
+       {
+        "id": "left-arm-section",
+        "label": "Left arm section",
+        "size": "1020 × 965 × 660 mm",
+        "carry": "on-side",
+        "goal": {
+         "element": 5,
+         "along": "2620 mm",
+         "across": "1080 mm",
+         "turn": 90
+        },
+        "approach": {
+         "along": "2000 mm"
+        }
+       },
+       {
+        "id": "right-arm-section",
+        "label": "Right arm section",
+        "size": "1020 × 965 × 660 mm",
+        "carry": "on-side",
+        "goal": {
+         "element": 5,
+         "along": "2620 mm",
+         "across": "-1080 mm",
+         "turn": 90
+        },
+        "approach": {
+         "along": "2000 mm"
+        }
+       },
+       {
+        "id": "middle-section",
+        "label": "Middle section",
+        "size": "1020 × 965 × 660 mm",
+        "carry": "on-side",
+        "goal": {
+         "element": 5,
+         "along": "2620 mm",
+         "across": "0 mm",
+         "turn": 90
+        },
+        "approach": {
+         "along": "2000 mm"
+        }
+       }
+      ]
+     },
+     "witness": [
+      [
+       {
+        "at": 0,
+        "along": "1300 mm"
+       },
+       {
+        "at": 1,
+        "along": "-600 mm",
+        "across": "-22 mm"
+       },
+       {
+        "at": 1,
+        "along": "1500 mm",
+        "across": "-22 mm"
+       },
+       {
+        "sweep": 3,
+        "steps": 30
+       },
+       {
+        "at": 4,
+        "along": "2000 mm"
+       },
+       {
+        "at": 5,
+        "along": "700 mm"
+       },
+       {
+        "at": 5,
+        "along": "2000 mm",
+        "across": "1080 mm",
+        "turn": 90
+       },
+       {
+        "at": 5,
+        "along": "2620 mm",
+        "across": "1080 mm",
+        "turn": 90
+       }
+      ],
+      [
+       {
+        "at": 0,
+        "along": "1300 mm"
+       },
+       {
+        "at": 1,
+        "along": "-600 mm",
+        "across": "-22 mm"
+       },
+       {
+        "at": 1,
+        "along": "1500 mm",
+        "across": "-22 mm"
+       },
+       {
+        "sweep": 3,
+        "steps": 30
+       },
+       {
+        "at": 4,
+        "along": "2000 mm"
+       },
+       {
+        "at": 5,
+        "along": "700 mm"
+       },
+       {
+        "at": 5,
+        "along": "2000 mm",
+        "across": "-1080 mm",
+        "turn": 90
+       },
+       {
+        "at": 5,
+        "along": "2620 mm",
+        "across": "-1080 mm",
+        "turn": 90
+       }
+      ],
+      [
+       {
+        "at": 0,
+        "along": "1300 mm"
+       },
+       {
+        "at": 1,
+        "along": "-600 mm",
+        "across": "-22 mm"
+       },
+       {
+        "at": 1,
+        "along": "1500 mm",
+        "across": "-22 mm"
+       },
+       {
+        "sweep": 3,
+        "steps": 30
+       },
+       {
+        "at": 4,
+        "along": "2000 mm"
+       },
+       {
+        "at": 5,
+        "along": "700 mm"
+       },
+       {
+        "at": 5,
+        "along": "2000 mm",
+        "across": "0 mm",
+        "turn": 90
+       },
+       {
+        "at": 5,
+        "along": "2620 mm",
+        "across": "0 mm",
+        "turn": 90
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "walkup-garden-flat",
+   "group": "walk-up",
+   "title": "Second walk-up: armchair carton past a right-hinged leaf and a right turn",
+   "checks": [
+    {
+     "expect": "fits",
+     "source": "witness",
+     "input": {
+      "route": {
+       "name": "Garden flat",
+       "tolerance": "10 mm",
+       "elements": [
+        {
+         "kind": "straight",
+         "label": "Porch",
+         "width": "1200 mm",
+         "length": "2000 mm"
+        },
+        {
+         "kind": "door",
+         "label": "Front door",
+         "clear": "840 mm",
+         "wall": "120 mm",
+         "height": "2000 mm",
+         "leaf": {
+          "side": "right",
+          "intrusion": "40 mm",
+          "depth": "860 mm"
+         }
+        },
+        {
+         "kind": "straight",
+         "label": "Hall",
+         "width": "1050 mm",
+         "length": "1800 mm"
+        },
+        {
+         "kind": "turn",
+         "label": "Hall corner",
+         "dir": "right",
+         "width": "900 mm"
+        },
+        {
+         "kind": "straight",
+         "label": "Back hall",
+         "width": "900 mm",
+         "length": "2600 mm"
+        },
+        {
+         "kind": "room",
+         "label": "Sitting room",
+         "width": "3200 mm",
+         "length": "3000 mm"
+        }
+       ]
+      },
+      "packages": [
+       {
+        "id": "armchair-carton",
+        "label": "Armchair carton",
+        "size": "1050 × 900 × 760 mm",
+        "carry": "on-side"
+       }
+      ]
+     },
+     "witness": [
+      [
+       {
+        "at": 0,
+        "along": "1000 mm"
+       },
+       {
+        "at": 1,
+        "along": "-600 mm",
+        "across": "20 mm"
+       },
+       {
+        "at": 1,
+        "along": "1560 mm",
+        "across": "20 mm"
+       },
+       {
+        "sweep": 3,
+        "steps": 30
+       },
+       {
+        "at": 4,
+        "along": "1800 mm"
+       },
+       {
+        "at": 5,
+        "along": "1500 mm"
+       }
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bad-missing-dimension",
+   "group": "bad-data",
+   "title": "Package record is missing its height",
+   "checks": [
+    {
+     "expect": "unverified",
+     "source": "input",
+     "input": {
+      "route": {
+       "name": "Third-floor walk-up",
+       "tolerance": "10 mm",
+       "elements": [
+        {
+         "kind": "straight",
+         "label": "Stair landing",
+         "width": "1100 mm",
+         "length": "2600 mm"
+        },
+        {
+         "kind": "door",
+         "label": "Flat door",
+         "clear": "800 mm",
+         "wall": "120 mm",
+         "height": "2030 mm",
+         "leaf": {
+          "side": "left",
+          "intrusion": "45 mm",
+          "depth": "820 mm"
+         }
+        },
+        {
+         "kind": "straight",
+         "label": "Entry hall",
+         "width": "1000 mm",
+         "length": "2400 mm"
+        },
+        {
+         "kind": "turn",
+         "label": "Hall corner",
+         "dir": "left",
+         "width": "950 mm"
+        },
+        {
+         "kind": "straight",
+         "label": "Inner hall",
+         "width": "950 mm",
+         "length": "2700 mm"
+        },
+        {
+         "kind": "room",
+         "label": "Living room",
+         "width": "3400 mm",
+         "length": "3000 mm"
+        }
+       ]
+      },
+      "packages": [
+       {
+        "id": "one-big-box",
+        "label": "One big box",
+        "size": "2240 × 960 mm",
+        "carry": "on-side"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "bad-inconsistent-units",
+   "group": "bad-data",
+   "title": "Package's inch and centimetre labels disagree",
+   "checks": [
+    {
+     "expect": "unverified",
+     "source": "input",
+     "input": {
+      "route": {
+       "name": "Third-floor walk-up",
+       "tolerance": "10 mm",
+       "elements": [
+        {
+         "kind": "straight",
+         "label": "Stair landing",
+         "width": "1100 mm",
+         "length": "2600 mm"
+        },
+        {
+         "kind": "door",
+         "label": "Flat door",
+         "clear": "800 mm",
+         "wall": "120 mm",
+         "height": "2030 mm",
+         "leaf": {
+          "side": "left",
+          "intrusion": "45 mm",
+          "depth": "820 mm"
+         }
+        },
+        {
+         "kind": "straight",
+         "label": "Entry hall",
+         "width": "1000 mm",
+         "length": "2400 mm"
+        },
+        {
+         "kind": "turn",
+         "label": "Hall corner",
+         "dir": "left",
+         "width": "950 mm"
+        },
+        {
+         "kind": "straight",
+         "label": "Inner hall",
+         "width": "950 mm",
+         "length": "2700 mm"
+        },
+        {
+         "kind": "room",
+         "label": "Living room",
+         "width": "3400 mm",
+         "length": "3000 mm"
+        }
+       ]
+      },
+      "packages": [
+       {
+        "id": "one-big-box",
+        "label": "One big box",
+        "size": "89 × 37 × 35 in",
+        "carry": "flat",
+        "size_alt": "226 × 94 × 70 cm"
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "unsupported": [
+  {
+   "id": "stairs",
+   "title": "Route with a stair flight",
+   "input": {
+    "route": {
+     "name": "Stair route",
+     "elements": [
+      {
+       "kind": "straight",
+       "label": "Landing",
+       "width": "1100 mm",
+       "length": "2600 mm"
+      },
+      {
+       "kind": "stairs",
+       "label": "Stair flight",
+       "rise": "2700 mm"
+      },
+      {
+       "kind": "room",
+       "label": "Room",
+       "width": "3000 mm",
+       "length": "3000 mm"
+      }
+     ]
+    },
+    "packages": [
+     {
+      "id": "one-big-box",
+      "label": "One big box",
+      "size": "2240 × 960 × 700 mm",
+      "carry": "on-side"
+     }
+    ]
+   }
+  },
+  {
+   "id": "tilt",
+   "title": "Package tilted on the way",
+   "input": {
+    "route": {
+     "name": "Third-floor walk-up",
+     "tolerance": "10 mm",
+     "elements": [
+      {
+       "kind": "straight",
+       "label": "Stair landing",
+       "width": "1100 mm",
+       "length": "2600 mm"
+      },
+      {
+       "kind": "door",
+       "label": "Flat door",
+       "clear": "800 mm",
+       "wall": "120 mm",
+       "height": "2030 mm",
+       "leaf": {
+        "side": "left",
+        "intrusion": "45 mm",
+        "depth": "820 mm"
+       }
+      },
+      {
+       "kind": "straight",
+       "label": "Entry hall",
+       "width": "1000 mm",
+       "length": "2400 mm"
+      },
+      {
+       "kind": "turn",
+       "label": "Hall corner",
+       "dir": "left",
+       "width": "950 mm"
+      },
+      {
+       "kind": "straight",
+       "label": "Inner hall",
+       "width": "950 mm",
+       "length": "2700 mm"
+      },
+      {
+       "kind": "room",
+       "label": "Living room",
+       "width": "3400 mm",
+       "length": "3000 mm"
+      }
+     ]
+    },
+    "packages": [
+     {
+      "id": "one-big-box",
+      "label": "One big box",
+      "size": "2240 × 960 × 700 mm",
+      "carry": "tilted"
+     }
+    ]
+   }
+  }
+ ]
+}

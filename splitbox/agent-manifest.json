@@ -1,0 +1,56 @@
+{
+  "brand": "SplitBox (test publisher)",
+  "networks": [
+    {
+      "name": "splitbox_offers",
+      "front_man": "packing_planner",
+      "hocon": "./splitbox_offers.network.json",
+      "description": "SplitBox's packing planner reads SplitBox's own packing records and prose notes against a buyer's short delivery brief and proposes one packing as a clearpath-offer/v1 proposal, quoting the notes it used. It never sees the buyer's home: the buyer's site checks the packages against its own measurements.",
+      "tags": ["agentified-website", "borrowable"],
+      "sample_queries": [
+        "Product: Halden three-seat sofa (SBX-HALDEN-3S), oat linen. Brief: deliver into the home; no unpacking in shared hallways or stairwells. Answer with a clearpath-offer/v1 proposal."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "SplitBox's planner calls no other site."
+  },
+  "offer_contract": {
+    "version": "clearpath-offer/v1",
+    "records": "./offers/records.json",
+    "notes": "./offers/notes.json",
+    "proposal_agent": "offer_checker"
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "splitbox_offers",
+    "front_man": "packing_planner",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": { "primary": "#2f3b33" },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      { "network": "splitbox_offers", "front_man": "packing_planner", "aliases": ["splitbox_offers", "packing_planner", "delivery_offers"], "url": "splitbox_offers" }
+    ],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": false,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  }
+}

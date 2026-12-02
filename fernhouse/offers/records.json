@@ -1,0 +1,40 @@
+{
+  "contract": "clearpath-offer/v1",
+  "publisher": "Fernhouse",
+  "test_publisher": true,
+  "records_version": "fh-14",
+  "skus": [
+    {
+      "sku": "FH-OSTRA-3",
+      "name": "Ostra 3-seater",
+      "variants": [
+        { "variant": "sand", "label": "Sand bouclé" },
+        { "variant": "moss", "label": "Moss cord" }
+      ],
+      "modes": [
+        {
+          "mode_id": "OST-WHOLE",
+          "label": "Whole sofa, crated",
+          "packages": [
+            { "package_id": "OST-CRATE", "label": "Sofa crate", "size": "2260 × 990 × 720 mm", "carry": ["flat", "on-side"], "rigid": true }
+          ],
+          "assembly": [],
+          "operations": ["curbside_drop", "home_delivery"]
+        },
+        {
+          "mode_id": "OST-MOD-3",
+          "label": "Three seat modules",
+          "packages": [
+            { "package_id": "OST-MOD-A", "label": "Corner module", "size": "1000 × 940 × 640 mm", "carry": ["flat", "on-side"], "rigid": true },
+            { "package_id": "OST-MOD-B", "label": "Centre module", "size": "1000 × 940 × 640 mm", "carry": ["flat", "on-side"], "rigid": true },
+            { "package_id": "OST-MOD-C", "label": "Corner module", "size": "1000 × 940 × 640 mm", "carry": ["flat", "on-side"], "rigid": true }
+          ],
+          "assembly": [
+            { "step": "Hook the centre module between the two corner modules.", "needs": ["OST-MOD-A", "OST-MOD-B", "OST-MOD-C"], "tools": "none" }
+          ],
+          "operations": ["curbside_drop"]
+        }
+      ]
+    }
+  ]
+}

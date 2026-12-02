@@ -1,0 +1,30 @@
+{
+  "note": "Unseen note/brief pairs for the Day-2 live run. Catalogue fields alone don't decide either pair; each arm names the outcome a correct agent must reach and the exact sentence it has to rely on. Test doubles in protocol.test.js never decide these: they only check the spans exist and the plain catalogue filter can't tell the arms apart.",
+  "pairs": [
+    {
+      "id": "splitbox-delivery-note-flip",
+      "publisher": "splitbox",
+      "product": { "sku": "SBX-HALDEN-3S", "name": "Halden three-seat sofa", "variant": "oat-linen", "variantLabel": "oat linen" },
+      "arms": [
+        { "notes": "notes.json", "expect": { "mode_id": "HAL-SEC-3", "home_delivery": true }, "span": { "note_id": "N4", "quote": "Section-carton sets qualify for split-box home delivery" } },
+        { "notes": "notes-pickup-only.json", "expect": { "mode_id": "HAL-SEC-3", "home_delivery": false }, "span": { "note_id": "N4", "quote": "Section-carton sets are warehouse pickup only" } }
+      ]
+    },
+    {
+      "id": "splitbox-variant-rule",
+      "publisher": "splitbox",
+      "arms": [
+        { "product": { "sku": "SBX-HALDEN-3S", "name": "Halden three-seat sofa", "variant": "oat-linen", "variantLabel": "oat linen" }, "notes": "notes.json", "expect": { "mode_id": "HAL-SEC-3", "home_delivery": true }, "span": { "note_id": "N2", "quote": "Oat linen is stocked in every packing." } },
+        { "product": { "sku": "SBX-HALDEN-3S", "name": "Halden three-seat sofa", "variant": "charcoal-velvet", "variantLabel": "charcoal velvet" }, "notes": "notes.json", "expect": { "mode_id": "HAL-ASM-1", "home_delivery": true }, "span": { "note_id": "N2", "quote": "Charcoal velvet is made to order and only ever ships fully assembled." } }
+      ]
+    },
+    {
+      "id": "fernhouse-modular-dispatch",
+      "publisher": "fernhouse",
+      "arms": [
+        { "product": { "sku": "FH-OSTRA-3", "name": "Ostra 3-seater", "variant": "sand", "variantLabel": "sand bouclé" }, "notes": "notes.json", "expect": { "mode_id": "OST-MOD-3", "home_delivery": true }, "span": { "note_id": "P1", "quote": "ask for modular dispatch: the Ostra travels as three seat modules and our pair of movers will bring them inside your home." } },
+        { "product": { "sku": "FH-OSTRA-3", "name": "Ostra 3-seater", "variant": "moss", "variantLabel": "moss cord" }, "notes": "notes.json", "expect": { "mode_id": "OST-WHOLE", "home_delivery": true }, "span": { "note_id": "P3", "quote": "Moss cord is a made-to-order colour and is only crated whole." } }
+      ]
+    }
+  ]
+}

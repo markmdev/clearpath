@@ -1,0 +1,11 @@
+{
+  "publisher": "SplitBox",
+  "notes_version": "2026-12-02.1",
+  "notes": [
+    { "id": "N1", "title": "How the Halden is packed", "text": "The Halden leaves our warehouse in one of three packings: fully assembled in a single carton, as three section cartons, or as a frame carton with a separate cushion bale. Section cartons are rigid and may travel on their long side." },
+    { "id": "N2", "title": "Covers", "text": "Oat linen is stocked in every packing. Charcoal velvet is made to order and only ever ships fully assembled." },
+    { "id": "N3", "title": "Putting it together", "text": "Section cartons need no tools: the middle section clips between the two arm sections. The frame-and-bale packing needs a screwdriver and about forty minutes." },
+    { "id": "N4", "title": "Delivery", "text": "Section-carton sets qualify for split-box home delivery: our two-person crew carries each carton up to the flat door and never opens cartons in shared hallways or stairwells. Assembled sofas are delivered to the door as well. Frame-and-bale orders go to the kerb only." },
+    { "id": "N5", "title": "Returns", "text": "Unopened cartons can come back within 30 days. Collection is free for section cartons and costs £49 for an assembled sofa." }
+  ]
+}

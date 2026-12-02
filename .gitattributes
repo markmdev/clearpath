@@ -1,0 +1,5 @@
+runtime/** linguist-vendored
+dist/** linguist-generated
+evidence/** linguist-generated
+package-lock.json linguist-generated
+*.network.json linguist-generated

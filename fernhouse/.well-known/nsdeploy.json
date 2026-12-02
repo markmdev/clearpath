@@ -1,0 +1,19 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "fernhouse_offers",
+      "front_man": "dispatch_desk",
+      "aliases": [
+        "fernhouse_offers",
+        "dispatch_desk",
+        "delivery_offers"
+      ],
+      "url": "fernhouse_offers"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

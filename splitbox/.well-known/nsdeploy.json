@@ -1,0 +1,8 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    { "network": "splitbox_offers", "front_man": "packing_planner", "aliases": ["splitbox_offers", "packing_planner", "delivery_offers"], "url": "splitbox_offers" }
+  ],
+  "imports": [],
+  "link_updates": { "mode": "browser-local" }
+}

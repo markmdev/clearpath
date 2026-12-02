@@ -1,0 +1,72 @@
+{
+  "brand": "Fernhouse (test publisher)",
+  "networks": [
+    {
+      "name": "fernhouse_offers",
+      "front_man": "dispatch_desk",
+      "hocon": "./fernhouse_offers.network.json",
+      "description": "Fernhouse's dispatch desk proposes how a Fernhouse sofa is sent for a buyer's brief, as a clearpath-offer/v1 proposal with the notes it relied on.",
+      "tags": [
+        "agentified-website",
+        "borrowable"
+      ],
+      "sample_queries": [
+        "Product: Ostra 3-seater (FH-OSTRA-3), sand. Brief: deliver into the home; no unpacking in shared hallways or stairwells. Answer with a clearpath-offer/v1 proposal."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Fernhouse's desk calls no other site."
+  },
+  "offer_contract": {
+    "version": "clearpath-offer/v1",
+    "records": "./offers/records.json",
+    "notes": "./offers/notes.json",
+    "proposal_agent": "proposal_check"
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "fernhouse_offers",
+    "front_man": "dispatch_desk",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#2f3b33"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "fernhouse_offers",
+        "front_man": "dispatch_desk",
+        "aliases": [
+          "fernhouse_offers",
+          "dispatch_desk",
+          "delivery_offers"
+        ],
+        "url": "fernhouse_offers"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": false,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  }
+}

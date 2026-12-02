@@ -1,0 +1,21 @@
+{
+  "name": "clearpath",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ClearPath: a buyer's agent that asks a seller for another way to deliver, and a flat-route fit check that decides in the shopper's tab.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "bench": "node test/bench.mjs",
+    "build": "node scripts/build.mjs origins.local.json",
+    "serve": "node scripts/serve.mjs origins.local.json",
+    "proof": "node test/hero-proof.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "playwright": "1.65.0"
+  }
+}

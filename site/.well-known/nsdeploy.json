@@ -1,0 +1,10 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    { "network": "clearpath_scout", "front_man": "delivery_scout", "aliases": ["clearpath_scout", "delivery_scout"], "url": "clearpath_scout" }
+  ],
+  "imports": [
+    { "network": "clearpath_scout", "reference": "delivery_offers", "contract": "clearpath-offer/v1" }
+  ],
+  "link_updates": { "mode": "browser-local" }
+}
