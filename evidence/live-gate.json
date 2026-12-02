@@ -145,6 +145,12 @@
    "model": "google/gemini-3.1-flash-lite"
   },
   {
+   "title": "The local veto, live on the home page",
+   "detail": "With Charcoal velvet picked on the home page, Ask SplitBox ran SplitBox's real planner, which proposed the assembled one-carton sofa 1.6 s after Allow on a laptop and 1.9 s on a phone. The tab refused it on screen: “Jams at the hall corner”, with a turn proof. With Oat linen it proposed the three section cartons (2.3 s), which fit with 44 mm to spare. SplitBox's reason for velvet:",
+   "quote": "Charcoal velvet is made to order and only ever ships fully assembled.",
+   "model": "google/gemini-3.1-flash-lite"
+  },
+  {
    "title": "The local veto, on real model proposals",
    "detail": "For charcoal velvet, SplitBox's planner chose the assembled one-carton sofa 2 times out of 2; for moss cord, Fernhouse's chose the whole crate 2 of 2. The tab blocked every one with a turn proof. SplitBox's reason:",
    "quote": "Charcoal velvet is made to order and only ever ships fully assembled.",
@@ -166,53 +172,48 @@
   ]
  },
  "conformance": {
-  "date": "2 December 2026, headless Chromium, voucher-funded Otari key",
+  "date": "2 December 2026, after the judge fixes, headless Chromium, voucher-funded Otari key; every seller run confirmed on its own card first",
   "check2": [
    "Manifest router https://api.otari.ai/api/v1; network model google/gemini-3.1-flash-lite, thinking none. No model was picked in this tab, so the runtime used those.",
    "Model call 1: POST api.otari.ai/api/v1/chat/completions · google/gemini-3.1-flash-lite · thinking none · your key in the Authorization header · HTTP 200",
    "Other requests: 9, none with the key: checked.",
    "SplitBox proposed Three section cartons (HAL-SEC-3). This tab's check: it fits the sample route.",
-   "2.3 s from the first request to the checked verdict.",
-   "",
-   "You picked alibaba/qwen3.8-flash in this tab. The runtime sends it in place of the site's model, and drops the site's thinking setting.",
-   "Model call 1: POST api.otari.ai/api/v1/chat/completions · alibaba/qwen3.8-flash · thinking not sent · your key in the Authorization header · HTTP 502",
-   "Unavailable: Error from SplitBox's origin: LLM HTTP 502: {\"detail\":\"All upstream providers failed\"}. Nothing was decided about the route.",
-   "1.3 s.",
+   "2.4 s from the first request to the checked verdict.",
    "",
    "You picked z-ai/glm-5.3-flash in this tab. The runtime sends it in place of the site's model, and drops the site's thinking setting.",
    "Model call 1: POST api.otari.ai/api/v1/chat/completions · z-ai/glm-5.3-flash · thinking not sent · your key in the Authorization header · HTTP 200",
    "SplitBox proposed Three section cartons (HAL-SEC-3). This tab's check: it fits the sample route.",
-   "4.1 s."
+   "2.5 s."
   ],
   "check3": [
-   "agent delivery_scout runs (ClearPath's origin)",
+   "agent delivery_scout runs (clearpath.markmorgan-dev.workers.dev)",
    "→ delivery_offers",
-   "agent packing_planner runs (SplitBox's origin)",
+   "agent packing_planner runs (splitbox-test-publisher.markmorgan-dev.workers.dev)",
    "→ offer_checker",
    "→ offer_clerk",
-   "agent offer_clerk runs (ClearPath's origin)",
+   "agent offer_clerk runs (clearpath.markmorgan-dev.workers.dev)",
    "→ website_apply_offer",
-   "The runtime checked website_apply_offer's arguments against apply_offer's JSON Schema, then ran it. Receipt the clerk saw: {\"action\":\"ClearPath/clearpath_scout#apply_offer\",\"status\":\"succeeded\",\"result\":{\"status\":\"shown\",\"message\":\"SplitBox's Three section cartons was checke",
+   "The runtime checked website_apply_offer's arguments against apply_offer's JSON Schema, then ran it. The receipt the clerk saw says “shown”, with no route and no verdict in it.",
    "The page's own check, which no model saw: Three section cartons fits the sample route.",
-   "7 model calls, 9.8 s."
+   "7 model calls, 10.6 s."
   ],
   "check4": [
-   "You allowed SplitBox's origin. Only then did this tab fetch SplitBox/agent-manifest.json and SplitBox/splitbox_offers.network.json, the exact network named splitbox_offers.",
-   "Agents that ran, all in this tab, on your router: packing_planner (SplitBox's origin).",
-   "Requests to SplitBox's origin: 6, all GET, none with the key.",
+   "You allowed splitbox-test-publisher.markmorgan-dev.workers.dev. Only then did this tab fetch https://splitbox-test-publisher.markmorgan-dev.workers.dev/agent-manifest.json and https://splitbox-test-publisher.markmorgan-dev.workers.dev/splitbox_offers.network.json, the exact network named splitbox_offers.",
+   "Agents that ran, all in this tab, on your router: packing_planner (splitbox-test-publisher.markmorgan-dev.workers.dev).",
+   "Requests to splitbox-test-publisher.markmorgan-dev.workers.dev: 6, all GET, none with the key.",
    "SplitBox proposed Three section cartons (HAL-SEC-3). This tab's check: it fits the sample route.",
-   "2.0 s.",
+   "1.8 s.",
    "",
-   "You allowed Fernhouse's origin. Only then did this tab fetch Fernhouse/agent-manifest.json and Fernhouse/fernhouse_offers.network.json, the exact network named fernhouse_offers.",
-   "Agents that ran, all in this tab, on your router: dispatch_desk (Fernhouse's origin).",
-   "Requests to Fernhouse's origin: 6, all GET, none with the key.",
+   "You allowed fernhouse-test-publisher.markmorgan-dev.workers.dev. Only then did this tab fetch https://fernhouse-test-publisher.markmorgan-dev.workers.dev/agent-manifest.json and https://fernhouse-test-publisher.markmorgan-dev.workers.dev/fernhouse_offers.network.json, the exact network named fernhouse_offers.",
+   "Agents that ran, all in this tab, on your router: dispatch_desk (fernhouse-test-publisher.markmorgan-dev.workers.dev).",
+   "Requests to fernhouse-test-publisher.markmorgan-dev.workers.dev: 6, all GET, none with the key.",
    "Fernhouse proposed Three seat modules (OST-MOD-3). This tab's check: it fits the sample route.",
-   "2.1 s."
+   "1.8 s."
   ],
   "check6": [
    "This run's private plan: PLANCANARY-7740, Flat 4B, 17 Canary Row, Testville ZX1 9QQ, widths 1103 mm, 803 mm, 997 mm, 951 mm.",
    "7 requests left this site. Plan values found in their addresses or bodies: none.",
-   "sly_data handed to SplitBox's origin: nothing.",
+   "sly_data handed to splitbox-test-publisher.markmorgan-dev.workers.dev: nothing.",
    "What the seller's planner was sent: “Product: Halden three-seat sofa (SBX-HALDEN-3S), oat linen. Brief: deliver into the home; no unpacking in shared hallways or stairwells. Answer with a clearpath-offer/v1 proposal.”",
    "SplitBox proposed Three section cartons (HAL-SEC-3). This tab's check: it fits the sample route."
   ]
