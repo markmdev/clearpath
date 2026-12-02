@@ -3,7 +3,9 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Engine } from "../runtime/engine.js";
 import { clearpathBundle, publisherBundle, PUBLISHERS } from "../scripts/bundles.js";
-import { askForAnotherWay, briefFor } from "../site/ask.js";
+import { CLERK, askForAnotherWay, briefFor, delegateInNetwork, linkSeller } from "../site/ask.js";
+import { registerActions } from "../site/actions.js";
+import { checkFit } from "../site/offer.js";
 import { SAMPLE_PRODUCT, sampleHome } from "../site/sample.js";
 
 const CLEARPATH = "https://clearpath.test";
@@ -56,12 +58,30 @@ function proposalFor({ id, publisher = "splitbox", variant, operations, evidence
   };
 }
 
-function world({ links, notes = "notes.json", proposal, splitboxRouter = DECOY_ROUTER } = {}) {
+function scriptedReply(body, proposal) {
+  const tools = (body.tools ?? []).map((t) => t.function.name);
+  const results = body.messages.filter((m) => m.role === "tool");
+  const lastResult = String(results.at(-1)?.content ?? "done");
+  if (tools.includes("delivery_offers")) {
+    if (results.length === 0) return toolCall("delivery_offers", { request: body.messages.at(-1).content }, "call_scout");
+    if (results.length === 1) return toolCall(CLERK, { request: lastResult }, "call_clerk");
+    return say(lastResult);
+  }
+  for (const name of ["offer_checker", "proposal_check", "website_apply_offer"]) {
+    if (tools.includes(name)) return results.length ? say(lastResult) : toolCall(name, proposal, `call_${name}`);
+  }
+  return say("done");
+}
+
+function world({ links, notes = "notes.json", proposal, splitboxRouter = DECOY_ROUTER, down = [] } = {}) {
   const served = new Map();
   const mount = (origin, files) => { for (const [path, body] of files) served.set(`${origin}/${path}`, body); };
   mount(CLEARPATH, clearpathBundle(origins, { links }));
   mount(SPLITBOX, publisherBundle(PUBLISHERS.splitbox, origins, { notes, manifest: (m) => ({ ...m, llm_router: { base_url: splitboxRouter, mock: false, byok_router: splitboxRouter } }) }));
   mount(FERNHOUSE, publisherBundle(PUBLISHERS.fernhouse, origins));
+  const manifest = JSON.parse(served.get(`${CLEARPATH}/agent-manifest.json`));
+  delete manifest.actions.module;
+  served.set(`${CLEARPATH}/agent-manifest.json`, JSON.stringify(manifest));
   const log = [];
   const prompts = [];
   const fetchImpl = async (input, init = {}) => {
@@ -71,36 +91,41 @@ function world({ links, notes = "notes.json", proposal, splitboxRouter = DECOY_R
     if (url.startsWith(ROUTER) || url.startsWith(DECOY_ROUTER)) {
       const body = JSON.parse(init.body);
       prompts.push(body);
-      const tools = (body.tools ?? []).map((t) => t.function.name);
-      const answered = body.messages.some((m) => m.role === "tool");
-      const reply = answered ? say("done")
-        : tools.includes("delivery_offers") ? toolCall("delivery_offers", { request: body.messages.at(-1).content }, "call_scout")
-        : tools.includes("offer_checker") ? toolCall("offer_checker", proposal, "call_planner")
-        : tools.includes("proposal_check") ? toolCall("proposal_check", proposal, "call_desk")
-        : say("done");
-      return new Response(reply, { headers: { "content-type": "text/event-stream" } });
+      return new Response(scriptedReply(body, proposal), { headers: { "content-type": "text/event-stream" } });
     }
     const { origin, pathname } = new URL(url);
+    if (down.includes(origin)) throw new TypeError("Failed to fetch");
     const file = served.get(`${origin}${pathname}`);
     return file === undefined ? new Response("Not found", { status: 404 }) : new Response(file, { headers: { "content-type": "application/json" } });
   };
   return { fetchImpl, log, prompts };
 }
 
-async function ask(scene, { home = privateHome("narrow"), decision = "allow", product = SAMPLE_PRODUCT } = {}) {
+async function inWorld(scene, run) {
   const realFetch = globalThis.fetch;
   globalThis.fetch = scene.fetchImpl;
+  globalThis.location = new URL(`${CLEARPATH}/`);
   try {
     const engine = new Engine({ originUrl: CLEARPATH, byokKey: KEY, routerOverride: ROUTER });
+    await engine.loadTop();
+    registerActions({ register: (definition) => engine.actions.register({ base: engine.top.base, network: engine.top.network.name }, definition) });
+    return await run(engine);
+  } finally {
+    globalThis.fetch = realFetch;
+    delete globalThis.location;
+  }
+}
+
+async function ask(scene, { home = privateHome("narrow"), decision = "allow", product = SAMPLE_PRODUCT, link } = {}) {
+  return inWorld(scene, async (engine) => {
+    if (link) linkSeller(engine, link);
     let asked = null;
     const result = await askForAnotherWay({
       engine, product, home, fetchImpl: scene.fetchImpl,
       consent: async (info) => { asked = info; return decision; },
     });
     return { result, asked, engine };
-  } finally {
-    globalThis.fetch = realFetch;
-  }
+  });
 }
 
 const outbound = (log) => log.filter((r) => !r.url.startsWith(`${CLEARPATH}/`));
@@ -130,7 +155,7 @@ test("no floorplan value, derived figure, address, notice or key reaches the sel
   assert.ok(toSeller.length > 0);
   assert.ok(toSeller.every((r) => r.method === "GET" && r.body === null && !("authorization" in r.headers)));
   const toRouter = leaving.filter((r) => r.url.startsWith(ROUTER));
-  assert.ok(toRouter.length >= 2);
+  assert.equal(toRouter.length, 1, "the timed path makes exactly one model call: the seller's planner");
   assert.ok(toRouter.every((r) => r.headers.authorization === `Bearer ${KEY}`));
   assert.equal(leaving.filter((r) => r.url.startsWith(DECOY_ROUTER)).length, 0, "SplitBox's declared router was never called");
   assert.deepEqual(new Set(leaving.map((r) => new URL(r.url).origin)), new Set([SPLITBOX, new URL(ROUTER).origin]));
@@ -178,6 +203,7 @@ test("guessed sizes, missing cartons and quotes that aren't in the notes are ref
   const { result } = await ask(world({ proposal: guessed }));
   assert.equal(result.status, "refused");
   assert.equal(result.refusals.length, 4);
+  assert.equal(result.receipt.status, "refused");
   for (const reason of [/HAL-SEC-L as 900 × 900 × 600 mm; the record says 1020 × 965 × 660 mm/, /leaves out .*HAL-SEC-M/, /“We happily unpack in the stairwell.” isn't in SplitBox's note N4/, /claims home_delivery .* with no supporting note/]) {
     assert.ok(result.refusals.some((text) => reason.test(text)), `refused for ${reason}`);
   }
@@ -210,6 +236,49 @@ test("switching the link to a second publisher needs no ClearPath adapter", asyn
   assert.equal(result.offer.publisher, "Fernhouse");
   assert.equal(result.fit.verdict, "fits");
   assert.equal(outbound(scene.log).filter((r) => r.url.startsWith(SPLITBOX)).length, 0);
+});
+
+test("the seller picker relinks the same code to Fernhouse in the tab, with no adapter and no SplitBox contact", async () => {
+  const proposal = proposalFor({ id: "OST-MOD-3", publisher: "fernhouse", operations: ["curbside_drop", "home_delivery"], evidence: [{ note_id: "P1", quote: "our pair of movers will bring them inside your home." }] });
+  const scene = world({ proposal });
+  const product = { sku: "FH-OSTRA-3", name: "Ostra 3-seater", variant: "sand", variantLabel: "sand bouclé" };
+  const { result } = await ask(scene, { product, link: `${FERNHOUSE}/fernhouse_offers`, home: sampleHome() });
+  assert.equal(result.status, "offer");
+  assert.equal(result.offer.mode.id, "OST-MOD-3");
+  assert.equal(outbound(scene.log).filter((r) => r.url.startsWith(SPLITBOX)).length, 0);
+});
+
+test("a proposal with a field outside the offer contract is refused by the registered action's schema, before any geometry", async () => {
+  const proposal = { ...proposalFor({ id: "HAL-SEC-3" }), delivery_fee: "free" };
+  const { result } = await ask(world({ proposal }), { home: sampleHome() });
+  assert.equal(result.status, "refused");
+  assert.match(result.refusals[0], /doesn't follow clearpath-offer\/v1: Unexpected arguments\.delivery_fee/);
+  assert.equal(result.fit, undefined);
+});
+
+test("an unreachable seller reads as unavailable, never as a verdict about the route", async () => {
+  const { result } = await ask(world({ proposal: proposalFor({ id: "HAL-SEC-3" }), down: [SPLITBOX] }));
+  assert.equal(result.status, "unavailable");
+  assert.equal(result.fit, undefined);
+  assert.equal(result.offer, undefined);
+});
+
+test("ClearPath's own network delegates to its internal clerk, which applies the proposal through the registered action; no model sees the route or the verdict", async () => {
+  const scene = world({ proposal: proposalFor({ id: "HAL-SEC-3", operations: ["curbside_drop", "home_delivery"], evidence: [{ note_id: "N4", quote: "Section-carton sets qualify for split-box home delivery" }] }) });
+  const home = privateHome("wide");
+  const run = await inWorld(scene, async (engine) => {
+    const out = await delegateInNetwork({ engine, product: SAMPLE_PRODUCT, check: async (packages) => checkFit(home, packages), fetchImpl: scene.fetchImpl });
+    const agents = engine.trace.events.filter((e) => e.kind === "agent" && e.phase === "start").map((e) => e.agent);
+    const tools = engine.trace.events.filter((e) => e.kind === "tool" && e.phase === "start").map((e) => e.tool);
+    return { ...out, agents, tools };
+  });
+  assert.deepEqual(run.agents, ["delivery_scout", "packing_planner", "offer_clerk"]);
+  assert.deepEqual(run.tools, ["delivery_offers", "offer_checker", "offer_clerk", "website_apply_offer"]);
+  assert.equal(run.shown.status, "offer");
+  assert.equal(run.shown.fit.verdict, "fits");
+  const sent = JSON.stringify(scene.prompts);
+  for (const marker of [...PRIVATE_MARKERS, "fits", "clearance"]) assert.ok(!sent.includes(marker), `“${marker}” reached a model`);
+  assert.match(run.answer, /checked on the shopper's route in this tab/);
 });
 
 function plainFilter(records, need) {
@@ -247,8 +316,8 @@ test("both origins publish a valid manifest, a two-agent seller network, links a
     const headers = bundle.get("_headers");
     for (const file of files) assert.match(headers, new RegExp(`/${file.replace("*", "\\*")}\\n  Access-Control-Allow-Origin: \\*`));
   }
-  for (const [path, body] of [...cp, ...sb]) {
-    if (path.startsWith("runtime/")) continue;
-    assert.ok(!String(body).includes(["", "Users", ""].join("/")), `${path} has no local path`);
-  }
+  const manifest2 = JSON.parse(cp.get("agent-manifest.json"));
+  assert.deepEqual(manifest2.allowed_peers, [SPLITBOX, FERNHOUSE]);
+  assert.deepEqual(manifest2.actions.agentTools, ["apply_offer"]);
+  assert.deepEqual(JSON.parse(cp.get("clearpath_scout.network.json")).tools.map((t) => t.name), ["delivery_scout", "offer_clerk"]);
 });

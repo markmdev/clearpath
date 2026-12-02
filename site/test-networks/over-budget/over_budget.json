@@ -1,0 +1,209 @@
+{
+  "llm_config": {
+    "model_name": "neuro-san-mock-browser"
+  },
+  "max_steps": 6,
+  "tools": [
+    {
+      "name": "front",
+      "function": {
+        "description": "Front agent.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "What to do."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "Call each of your tools once, then say what they answered.",
+      "tools": [
+        "level1_a",
+        "level1_b"
+      ]
+    },
+    {
+      "name": "level1_a",
+      "function": {
+        "description": "An agent at depth 1.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "What to do."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "Call each of your tools once, then say what they answered.",
+      "tools": [
+        "level2_a",
+        "level2_b"
+      ]
+    },
+    {
+      "name": "level1_b",
+      "function": {
+        "description": "An agent at depth 1.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "What to do."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "Call each of your tools once, then say what they answered.",
+      "tools": [
+        "level2_a",
+        "level2_b"
+      ]
+    },
+    {
+      "name": "level2_a",
+      "function": {
+        "description": "An agent at depth 2.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "What to do."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "Call each of your tools once, then say what they answered.",
+      "tools": [
+        "level3_a",
+        "level3_b"
+      ]
+    },
+    {
+      "name": "level2_b",
+      "function": {
+        "description": "An agent at depth 2.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "What to do."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "Call each of your tools once, then say what they answered.",
+      "tools": [
+        "level3_a",
+        "level3_b"
+      ]
+    },
+    {
+      "name": "level3_a",
+      "function": {
+        "description": "An agent at depth 3.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "What to do."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "Call each of your tools once, then say what they answered.",
+      "tools": [
+        "level4_a",
+        "level4_b"
+      ]
+    },
+    {
+      "name": "level3_b",
+      "function": {
+        "description": "An agent at depth 3.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "What to do."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "Call each of your tools once, then say what they answered.",
+      "tools": [
+        "level4_a",
+        "level4_b"
+      ]
+    },
+    {
+      "name": "level4_a",
+      "function": {
+        "description": "An agent at depth 4.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "What to do."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "Say done.",
+      "tools": []
+    },
+    {
+      "name": "level4_b",
+      "function": {
+        "description": "An agent at depth 4.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "What to do."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "Say done.",
+      "tools": []
+    }
+  ]
+}

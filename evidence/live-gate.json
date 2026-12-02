@@ -1,0 +1,220 @@
+{
+ "version": 1,
+ "date": "2026-12-02",
+ "router": "Otari (US region), the visitor's own key",
+ "thinking": "none",
+ "clock": "Starts at the Allow click (cold) or the Ask click with consent remembered (warm); stops two frames after the checked verdict is on screen.",
+ "summary": "Ten runs against the deployed ClearPath and SplitBox sites, in headless Chromium on a Mac: five cold (a new browser each time; consent and the key are entered inside the clock) and five warm (a reload with consent and key remembered in the tab). Each run makes one model call, SplitBox's planner, and the shopper's tab checks every package. This is the only set of ten that was run.",
+ "runs": [
+  {
+   "n": 1,
+   "device": "desktop",
+   "viewport": "1440×900",
+   "kind": "cold",
+   "seller": "SplitBox",
+   "ms": 2710,
+   "completions": 1,
+   "model": "google/gemini-3.1-flash-lite",
+   "verdict": "These boxes fit your route",
+   "valid": true
+  },
+  {
+   "n": 2,
+   "device": "desktop",
+   "viewport": "1440×900",
+   "kind": "warm",
+   "seller": "SplitBox",
+   "ms": 1810,
+   "completions": 1,
+   "model": "google/gemini-3.1-flash-lite",
+   "verdict": "These boxes fit your route",
+   "valid": true
+  },
+  {
+   "n": 3,
+   "device": "phone viewport",
+   "viewport": "390×844",
+   "kind": "cold",
+   "seller": "SplitBox",
+   "ms": 2766,
+   "completions": 1,
+   "model": "google/gemini-3.1-flash-lite",
+   "verdict": "These boxes fit your route",
+   "valid": true
+  },
+  {
+   "n": 4,
+   "device": "phone viewport",
+   "viewport": "390×844",
+   "kind": "warm",
+   "seller": "SplitBox",
+   "ms": 2011,
+   "completions": 1,
+   "model": "google/gemini-3.1-flash-lite",
+   "verdict": "These boxes fit your route",
+   "valid": true
+  },
+  {
+   "n": 5,
+   "device": "desktop",
+   "viewport": "1440×900",
+   "kind": "cold",
+   "seller": "SplitBox",
+   "ms": 2225,
+   "completions": 1,
+   "model": "google/gemini-3.1-flash-lite",
+   "verdict": "These boxes fit your route",
+   "valid": true
+  },
+  {
+   "n": 6,
+   "device": "desktop",
+   "viewport": "1440×900",
+   "kind": "warm",
+   "seller": "SplitBox",
+   "ms": 1909,
+   "completions": 1,
+   "model": "google/gemini-3.1-flash-lite",
+   "verdict": "These boxes fit your route",
+   "valid": true
+  },
+  {
+   "n": 7,
+   "device": "phone viewport",
+   "viewport": "390×844",
+   "kind": "cold",
+   "seller": "SplitBox",
+   "ms": 2714,
+   "completions": 1,
+   "model": "google/gemini-3.1-flash-lite",
+   "verdict": "These boxes fit your route",
+   "valid": true
+  },
+  {
+   "n": 8,
+   "device": "phone viewport",
+   "viewport": "390×844",
+   "kind": "warm",
+   "seller": "SplitBox",
+   "ms": 1662,
+   "completions": 1,
+   "model": "google/gemini-3.1-flash-lite",
+   "verdict": "These boxes fit your route",
+   "valid": true
+  },
+  {
+   "n": 9,
+   "device": "desktop",
+   "viewport": "1440×900",
+   "kind": "cold",
+   "seller": "SplitBox",
+   "ms": 2474,
+   "completions": 1,
+   "model": "google/gemini-3.1-flash-lite",
+   "verdict": "These boxes fit your route",
+   "valid": true
+  },
+  {
+   "n": 10,
+   "device": "phone viewport",
+   "viewport": "390×844",
+   "kind": "warm",
+   "seller": "SplitBox",
+   "ms": 1744,
+   "completions": 1,
+   "model": "google/gemini-3.1-flash-lite",
+   "verdict": "These boxes fit your route",
+   "valid": true
+  }
+ ],
+ "events": [
+  {
+   "title": "Fernhouse, live, with no adapter",
+   "detail": "The seller picker pointed the same code at Fernhouse. Its own planner proposed three seat modules, and the tab certified all three on the sample route in 2.6 s, with 0 requests to SplitBox. It quoted note P1:",
+   "quote": "If your stairs are tight, ask for modular dispatch: the Ostra travels as three seat modules and our pair of movers will bring them inside your home.",
+   "model": "google/gemini-3.1-flash-lite"
+  },
+  {
+   "title": "Your own model, picked in the tab",
+   "detail": "Check 2 ran the same ask on a visitor-picked model. alibaba/qwen3.8-flash came back as Otari HTTP 502 “All upstream providers failed”, which the page showed as unavailable, deciding nothing. z-ai/glm-5.3-flash then proposed the three section cartons, certified on the route in 4.1 s.",
+   "model": "z-ai/glm-5.3-flash"
+  },
+  {
+   "title": "ClearPath's internal delegation and registered action",
+   "detail": "Check 3 ran ClearPath's whole network: delivery_scout, then SplitBox's packing_planner, then the internal offer_clerk, which called website_apply_offer. The runtime checked the arguments against apply_offer's JSON Schema; the receipt said “shown” and carried no route or verdict. 7 model calls, 9.8 s.",
+   "model": "google/gemini-3.1-flash-lite"
+  },
+  {
+   "title": "The local veto, on real model proposals",
+   "detail": "For charcoal velvet, SplitBox's planner chose the assembled one-carton sofa 2 times out of 2; for moss cord, Fernhouse's chose the whole crate 2 of 2. The tab blocked every one with a turn proof. SplitBox's reason:",
+   "quote": "Charcoal velvet is made to order and only ever ships fully assembled.",
+   "model": "google/gemini-3.1-flash-lite"
+  },
+  {
+   "title": "One publisher note flipped, no ClearPath change",
+   "detail": "SplitBox was redeployed with note N4 saying section cartons are warehouse pickup only (notes 2026-12-02.2). Its planner then proposed the assembled carton both times, and the tab blocked it. Restored to 2026-12-02.1, it proposed the section cartons again and they fit. The frozen label for the flipped arm expected the section cartons marked “no home delivery”; the model picked the assembled carton instead, so that arm stays a label miss, while the shopper's outcome still flips.",
+   "model": "google/gemini-3.1-flash-lite"
+  }
+ ],
+ "egress": {
+  "lines": [
+   "Two private plans with different made-up addresses, notices and widths sent byte-identical requests out: 6 GETs to SplitBox and 1 POST to Otari each, bodies included.",
+   "0 of 11 plan markers appeared in any address, header or body that left the site. The local verdicts differed: plan A “These boxes fit your route”; plan B, with a 648 mm door, “Fit not verified on your route”.",
+   "The key appeared only in the Authorization header of 11 Otari model calls across the timing and Fernhouse runs, and in no address, body or other header (0 exceptions).",
+   "Don't allow: 0 requests to SplitBox and 0 to Otari.",
+   "Otari's settled cost for every live run behind this page: $0.0188."
+  ]
+ },
+ "conformance": {
+  "date": "2 December 2026, headless Chromium, voucher-funded Otari key",
+  "check2": [
+   "Manifest router https://api.otari.ai/api/v1; network model google/gemini-3.1-flash-lite, thinking none. No model was picked in this tab, so the runtime used those.",
+   "Model call 1: POST api.otari.ai/api/v1/chat/completions · google/gemini-3.1-flash-lite · thinking none · key ends **** · HTTP 200",
+   "Other requests: 9, none with the key: checked.",
+   "SplitBox proposed Three section cartons (HAL-SEC-3). This tab's check: it fits the sample route.",
+   "2.3 s from the first request to the checked verdict.",
+   "",
+   "You picked alibaba/qwen3.8-flash in this tab. The runtime sends it in place of the site's model, and drops the site's thinking setting.",
+   "Model call 1: POST api.otari.ai/api/v1/chat/completions · alibaba/qwen3.8-flash · thinking not sent · key ends **** · HTTP 502",
+   "Unavailable: Error from SplitBox's origin: LLM HTTP 502: {\"detail\":\"All upstream providers failed\"}. Nothing was decided about the route.",
+   "1.3 s.",
+   "",
+   "You picked z-ai/glm-5.3-flash in this tab. The runtime sends it in place of the site's model, and drops the site's thinking setting.",
+   "Model call 1: POST api.otari.ai/api/v1/chat/completions · z-ai/glm-5.3-flash · thinking not sent · key ends **** · HTTP 200",
+   "SplitBox proposed Three section cartons (HAL-SEC-3). This tab's check: it fits the sample route.",
+   "4.1 s."
+  ],
+  "check3": [
+   "agent delivery_scout runs (ClearPath's origin)",
+   "→ delivery_offers",
+   "agent packing_planner runs (SplitBox's origin)",
+   "→ offer_checker",
+   "→ offer_clerk",
+   "agent offer_clerk runs (ClearPath's origin)",
+   "→ website_apply_offer",
+   "The runtime checked website_apply_offer's arguments against apply_offer's JSON Schema, then ran it. Receipt the clerk saw: {\"action\":\"ClearPath/clearpath_scout#apply_offer\",\"status\":\"succeeded\",\"result\":{\"status\":\"shown\",\"message\":\"SplitBox's Three section cartons was checke",
+   "The page's own check, which no model saw: Three section cartons fits the sample route.",
+   "7 model calls, 9.8 s."
+  ],
+  "check4": [
+   "You allowed SplitBox's origin. Only then did this tab fetch SplitBox/agent-manifest.json and SplitBox/splitbox_offers.network.json, the exact network named splitbox_offers.",
+   "Agents that ran, all in this tab, on your router: packing_planner (SplitBox's origin).",
+   "Requests to SplitBox's origin: 6, all GET, none with the key.",
+   "SplitBox proposed Three section cartons (HAL-SEC-3). This tab's check: it fits the sample route.",
+   "2.0 s.",
+   "",
+   "You allowed Fernhouse's origin. Only then did this tab fetch Fernhouse/agent-manifest.json and Fernhouse/fernhouse_offers.network.json, the exact network named fernhouse_offers.",
+   "Agents that ran, all in this tab, on your router: dispatch_desk (Fernhouse's origin).",
+   "Requests to Fernhouse's origin: 6, all GET, none with the key.",
+   "Fernhouse proposed Three seat modules (OST-MOD-3). This tab's check: it fits the sample route.",
+   "2.1 s."
+  ],
+  "check6": [
+   "This run's private plan: PLANCANARY-7740, Flat 4B, 17 Canary Row, Testville ZX1 9QQ, widths 1103 mm, 803 mm, 997 mm, 951 mm.",
+   "7 requests left this site. Plan values found in their addresses or bodies: none.",
+   "sly_data handed to SplitBox's origin: nothing.",
+   "What the seller's planner was sent: “Product: Halden three-seat sofa (SBX-HALDEN-3S), oat linen. Brief: deliver into the home; no unpacking in shared hallways or stairwells. Answer with a clearpath-offer/v1 proposal.”",
+   "SplitBox proposed Three section cartons (HAL-SEC-3). This tab's check: it fits the sample route."
+  ]
+ }
+}

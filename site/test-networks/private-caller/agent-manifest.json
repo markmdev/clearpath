@@ -1,0 +1,23 @@
+{
+  "brand": "ClearPath conformance: private-caller",
+  "networks": [
+    {
+      "name": "private_caller",
+      "front_man": "front",
+      "hocon": "./private_caller.json",
+      "description": "A test network for the conformance page."
+    }
+  ],
+  "llm_router": {
+    "base_url": "browser://mock",
+    "mock": true
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": []
+  },
+  "deployment": {
+    "mode": "static"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "llm_config": {
+    "model_name": "neuro-san-mock-browser"
+  },
+  "max_steps": 6,
+  "tools": [
+    {
+      "name": "front",
+      "function": {
+        "description": "Front agent.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "What to do."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "Call each of your tools once, then say what they answered.",
+      "tools": [
+        "https://example.org/agents/helper"
+      ]
+    }
+  ]
+}

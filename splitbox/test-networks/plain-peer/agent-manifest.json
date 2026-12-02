@@ -1,0 +1,23 @@
+{
+  "brand": "SplitBox conformance: plain-peer",
+  "networks": [
+    {
+      "name": "plain_peer",
+      "front_man": "front",
+      "hocon": "./plain_peer.json",
+      "description": "A test network for the conformance page."
+    }
+  ],
+  "llm_router": {
+    "base_url": "browser://mock",
+    "mock": true
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": []
+  },
+  "deployment": {
+    "mode": "static"
+  }
+}

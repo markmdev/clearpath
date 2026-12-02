@@ -12,5 +12,9 @@
   Access-Control-Allow-Origin: *
 /fit-kit/*
   Access-Control-Allow-Origin: *
+/evidence/*
+  Access-Control-Allow-Origin: *
+/test-networks/*
+  Access-Control-Allow-Origin: *
 /runtime/sandbox-worker.js
   Content-Security-Policy: default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'

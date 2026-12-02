@@ -19,3 +19,4 @@ function write(name, files) {
 
 write("clearpath", clearpathBundle(origins));
 write("splitbox", publisherBundle(PUBLISHERS.splitbox, origins, { notes }));
+write("fernhouse", publisherBundle(PUBLISHERS.fernhouse, origins));

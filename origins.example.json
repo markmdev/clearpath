@@ -1,0 +1,5 @@
+{
+  "clearpath": "https://clearpath.your-subdomain.workers.dev",
+  "splitbox": "https://splitbox-test-publisher.your-subdomain.workers.dev",
+  "fernhouse": "https://fernhouse-test-publisher.your-subdomain.workers.dev"
+}

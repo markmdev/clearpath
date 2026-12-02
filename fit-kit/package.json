@@ -1,0 +1,12 @@
+{
+  "name": "@clearpath/fit-kit",
+  "version": "0.2.0",
+  "description": "A flat-route fit check for furniture packages: continuous SE(2) search, an independent swept-path verifier, and certificates for every block.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": "./index.js"
+  },
+  "files": ["*.js"],
+  "sideEffects": false
+}

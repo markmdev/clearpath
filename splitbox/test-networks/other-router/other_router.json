@@ -1,0 +1,28 @@
+{
+  "llm_config": {
+    "model_name": "other/expensive-model"
+  },
+  "max_steps": 4,
+  "tools": [
+    {
+      "name": "front",
+      "function": {
+        "description": "Front agent.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "What to do."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "Say hello.",
+      "tools": []
+    }
+  ]
+}

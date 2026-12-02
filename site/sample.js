@@ -6,23 +6,46 @@ export const SAMPLE_PRODUCT = {
   seller: "SplitBox",
 };
 
-const hall = (leafRemoved) => ({
+export const SAMPLE_DIMENSIONS = {
+  door: 800,
+  leaf: 45,
+  entryHall: 1000,
+  innerHall: 950,
+};
+
+export const DIMENSION_LIMITS = {
+  door: { min: 500, max: 1400, label: "Entry door, clear width" },
+  leaf: { min: 0, max: 150, label: "Open door leaf takes" },
+  entryHall: { min: 700, max: 2000, label: "Entry hall width" },
+  innerHall: { min: 700, max: 2000, label: "Inner hall width" },
+};
+
+export function dimensionProblem(dimensions) {
+  for (const [name, limit] of Object.entries(DIMENSION_LIMITS)) {
+    const value = dimensions[name];
+    if (!Number.isFinite(value)) return { name, message: `${limit.label} needs a number.` };
+    if (value < limit.min || value > limit.max) return { name, message: `${limit.label} must be between ${limit.min} and ${limit.max} mm.` };
+  }
+  return null;
+}
+
+const hall = (leafRemoved, d) => ({
   name: "Sample third-floor walk-up",
   tolerance: "10 mm",
   elements: [
     { kind: "straight", label: "Stair landing", width: "1100 mm", length: "2600 mm" },
-    { kind: "door", label: "Flat door", clear: "800 mm", wall: "120 mm", height: "2030 mm", leaf: { side: "left", intrusion: "45 mm", depth: "820 mm", removed: leafRemoved } },
-    { kind: "straight", label: "Entry hall", width: "1000 mm", length: "2400 mm" },
-    { kind: "turn", label: "Hall corner", dir: "left", width: "950 mm" },
-    { kind: "straight", label: "Inner hall", width: "950 mm", length: "2700 mm" },
+    { kind: "door", label: "Flat door", clear: `${d.door} mm`, wall: "120 mm", height: "2030 mm", leaf: { side: "left", intrusion: `${d.leaf} mm`, depth: "820 mm", removed: leafRemoved } },
+    { kind: "straight", label: "Entry hall", width: `${d.entryHall} mm`, length: "2400 mm" },
+    { kind: "turn", label: "Hall corner", dir: "left", width: `${d.innerHall} mm` },
+    { kind: "straight", label: "Inner hall", width: `${d.innerHall} mm`, length: "2700 mm" },
     { kind: "room", label: "Living room", width: "3400 mm", length: "3000 mm" },
   ],
 });
 
-export function sampleHome({ leafRemoved = false } = {}) {
+export function sampleHome({ leafRemoved = false, dimensions = SAMPLE_DIMENSIONS } = {}) {
   return {
     label: "Sample flat",
-    route: hall(leafRemoved),
+    route: hall(leafRemoved, dimensions),
     spots: {
       1: [{ element: 5, along: "1700 mm" }],
       2: [{ element: 5, along: "2620 mm", across: "540 mm", turn: 90 }, { element: 5, along: "2620 mm", across: "-540 mm", turn: 90 }],

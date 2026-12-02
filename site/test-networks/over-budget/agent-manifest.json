@@ -1,0 +1,23 @@
+{
+  "brand": "ClearPath conformance: over-budget",
+  "networks": [
+    {
+      "name": "over_budget",
+      "front_man": "front",
+      "hocon": "./over_budget.json",
+      "description": "A test network for the conformance page. It runs on the in-browser stand-in model."
+    }
+  ],
+  "llm_router": {
+    "base_url": "browser://mock",
+    "mock": true
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": []
+  },
+  "deployment": {
+    "mode": "static"
+  }
+}

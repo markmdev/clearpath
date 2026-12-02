@@ -1,0 +1,7 @@
+{
+  "name": "fernhouse-test-publisher",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "../dist/fernhouse", "html_handling": "auto-trailing-slash" }
+}

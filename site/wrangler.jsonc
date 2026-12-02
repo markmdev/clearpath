@@ -3,5 +3,5 @@
   "compatibility_date": "2026-11-01",
   "workers_dev": true,
   "preview_urls": false,
-  "assets": { "directory": "../dist/clearpath", "html_handling": "auto-trailing-slash" }
+  "assets": { "directory": "../dist/clearpath", "html_handling": "none" }
 }

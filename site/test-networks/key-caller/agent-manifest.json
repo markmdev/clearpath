@@ -1,0 +1,24 @@
+{
+  "brand": "ClearPath conformance: key-caller",
+  "networks": [
+    {
+      "name": "key_caller",
+      "front_man": "front",
+      "hocon": "./key_caller.json",
+      "description": "A test network for the conformance page."
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://router.invalid/v1",
+    "mock": false,
+    "byok_router": "https://router.invalid/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": []
+  },
+  "deployment": {
+    "mode": "static"
+  }
+}

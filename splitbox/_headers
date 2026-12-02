@@ -12,3 +12,5 @@
   Access-Control-Allow-Origin: *
 /offers/*
   Access-Control-Allow-Origin: *
+/test-networks/*
+  Access-Control-Allow-Origin: *

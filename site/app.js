@@ -1,8 +1,9 @@
 import { Engine } from "../runtime/engine.js";
 import { OtariConnect } from "../runtime/otari-connect.js";
 import { loadTabByokSetup } from "../runtime/byok.js";
-import { askForAnotherWay, briefFor, linkedPeer } from "./ask.js";
-import { SAMPLE_ONE_BOX, SAMPLE_PRODUCT, SAMPLE_SWAP, sampleHome } from "./sample.js";
+import { askForAnotherWay, briefFor, linkSeller } from "./ask.js";
+import { DIMENSION_LIMITS, SAMPLE_DIMENSIONS, SAMPLE_ONE_BOX, SAMPLE_SWAP, dimensionProblem, sampleHome } from "./sample.js";
+import { SELLERS, sellerFor } from "./sellers.js";
 import { Stage } from "./stage.js";
 import { clamp01, corners, distanceAt, easeInOut, firstVisible, poseAt, schedule, track } from "./motion.js";
 
@@ -24,18 +25,27 @@ const runFit = (home, packages) => new Promise((resolve) => {
 
 const APPROACH_MS = 2000;
 const SWAP_SPEED = 4500;
-const CONSENT_ITEM = "clearpath-consented-peer";
+const CONSENT_ITEM = "clearpath-consented-peers";
+const SELLER_ITEM = "clearpath-seller";
+const MM_PER_IN = 25.4;
 
 const state = {
   leafRemoved: false,
+  dimensions: { ...SAMPLE_DIMENSIONS },
+  units: "mm",
   home: sampleHome(),
   plan: null,
   one: null,
   swap: null,
+  offer: null,
+  view: "one",
   timeline: null,
   raf: 0,
   phase: "loading",
   askBusy: false,
+  checkSeq: 0,
+  seller: sellerFor(new URLSearchParams(location.search).get("seller") ?? sessionStorage.getItem(SELLER_ITEM)),
+  ready: null,
 };
 
 function bounds(points, pad = 0) {
@@ -68,8 +78,7 @@ function reach(footprint) {
 
 function pieces(results) {
   if (results.length === 1) return [{ piece: "whole", flip: false }];
-  const room = state.plan.rects.at(-1);
-  const box = bounds(room);
+  const box = bounds(state.plan.rects.at(-1));
   const finals = results.map((r) => r.path.at(-1));
   const cx = finals.reduce((s, p) => s + p.x, 0) / finals.length;
   const cy = finals.reduce((s, p) => s + p.y, 0) / finals.length;
@@ -94,7 +103,7 @@ function pieces(results) {
   });
 }
 
-function jamTimeline(pkg, { tag, settled = () => setPhase("jam") }) {
+function jamTimeline(pkg, { tag, settled }) {
   const footprint = pkg.footprint;
   const line = track(pkg.attempt, reach(footprint));
   const contact = pkg.contact;
@@ -119,7 +128,7 @@ function jamTimeline(pkg, { tag, settled = () => setPhase("jam") }) {
   };
 }
 
-function fitTimeline(fit, { from, labels, numbered = true, settled = () => setPhase("fit") }) {
+function fitTimeline(fit, { from, labels, numbered = true, settled }) {
   const results = fit.packages;
   const footprints = results.map((r) => r.footprint);
   const lines = results.map((r) => track(r.path, reach(r.footprint)));
@@ -160,10 +169,19 @@ function fitTimeline(fit, { from, labels, numbered = true, settled = () => setPh
   };
 }
 
-function play(timeline) {
+function stillTimeline({ settled }) {
+  return {
+    duration: 0,
+    events: [[0, settled]],
+    layers: () => ({ view: views(state.plan, null, [0, 0]).full, boxes: [] }),
+  };
+}
+
+function play(timeline, { animate = true } = {}) {
   cancelAnimationFrame(state.raf);
+  state.raf = 0;
   state.timeline = { ...timeline, start: performance.now(), fired: 0 };
-  if (reduced.matches) {
+  if (!animate || reduced.matches) {
     state.timeline.start -= timeline.duration;
     tick(performance.now());
     return;
@@ -191,131 +209,167 @@ function paint(t = state.timeline ? Math.min(performance.now() - state.timeline.
   stage.draw(state.plan, camera, { ...layers, leafRemoved: state.leafRemoved });
 }
 
+const spare = (fit) => Math.min(...fit.packages.map((p) => p.clearance));
+
+function blockedAt(pkg) {
+  const where = pkg.certificate?.gate ?? pkg.contact?.part ?? "the route";
+  if (pkg.certificate?.kind === "opening") return `Too wide for the ${where.toLowerCase()}`;
+  if (pkg.certificate?.kind === "headroom") return `Too tall for the ${where.toLowerCase()}`;
+  return "Jams at the hall corner";
+}
+
 const COPY = {
-  loading: { headline: "Will one big box get round this corner?", detail: "Sample walk-up flat. The shopper's sofa arrives in one carton." },
-  approach: { headline: "Will one big box get round this corner?", detail: "Sample walk-up flat. The sofa arrives in one carton, carried on its side." },
-  jam: { headline: "This box jams", detail: "It hits the outer wall at the hall corner. No angle gets it round." },
-  swap: { headline: "Three smaller boxes", detail: "The same sofa, packed as three sections, takes the same turn." },
-  fit: { headline: "These boxes fit this turn", detail: "Each section clears the walls on its whole way in, then the sofa clips together in the room." },
+  loading: () => ({ headline: "Will one big box get round this corner?", detail: "Sample walk-up flat. The shopper's sofa arrives in one carton." }),
+  approach: () => ({ headline: "Will one big box get round this corner?", detail: "Sample walk-up flat. The sofa arrives in one carton, carried on its side." }),
+  jam: () => state.one.certificate?.kind === "opening"
+    ? { headline: "This box jams", detail: `It's too wide for the ${(state.one.certificate.gate ?? "door").toLowerCase()}. No angle gets it through.` }
+    : { headline: "This box jams", detail: "It hits the outer wall at the hall corner. No angle gets it round." },
+  "one-fit": () => ({ headline: "This box fits", detail: `With these measurements the one big box clears every wall, by at least ${spare({ packages: [state.one] })} mm.` }),
+  unverified: () => ({ headline: "Fit not verified", detail: (state.view === "one" ? state.one : state.swap)?.reasons?.[0] ?? "No checked path was found, and no proof that none exists." }),
+  swap: () => ({ headline: "Three smaller boxes", detail: "The same sofa, packed as three sections, takes the same turn." }),
+  fit: () => ({ headline: "These boxes fit this turn", detail: `Each section clears the walls by at least ${spare(state.swap)} mm on its whole way in, then the sofa clips together in the room.` }),
+  "three-jam": () => ({ headline: "These boxes jam too", detail: `With these measurements a section can't get through: ${blockedAt(state.swap.packages.find((p) => p.verdict === "blocked")).toLowerCase()}.` }),
 };
 
 function setPhase(phase) {
   state.phase = phase;
   document.body.dataset.phase = phase;
-  const copy = COPY[phase];
+  const copy = COPY[phase]?.();
   if (copy) {
     $("headline").textContent = copy.headline;
-    $("detail").textContent = phase === "fit" && state.swap ? `${copy.detail.replace("clears the walls", `clears the walls by at least ${Math.min(...state.swap.packages.map((p) => p.clearance))} mm`)}` : copy.detail;
+    $("detail").textContent = copy.detail;
   }
   renderOptions();
+  const tagged = state.view === "three" && phase !== "approach";
   $("stage-tag").textContent = "Three smaller boxes";
-  $("stage-tag").hidden = !(phase === "swap" || phase === "fit");
+  $("stage-tag").hidden = !tagged;
   $("stage").setAttribute("aria-label", canvasLabel());
 }
 
+function statusOf(result, { busy }) {
+  if (!result || busy) return null;
+  if (result.verdict === "blocked") return { tone: "jam", text: blockedAt(result.packages?.find((p) => p.verdict === "blocked") ?? result) };
+  if (result.verdict === "fits") return { tone: "fit", text: `Fits this measured route · ${spare(result.packages ? result : { packages: [result] })} mm to spare` };
+  return { tone: "pending", text: "Fit not verified" };
+}
+
 function renderOptions() {
-  const one = state.one;
-  const jammed = state.phase !== "loading" && state.phase !== "approach";
-  setStatus("one", !one || !jammed ? { tone: "pending", text: "Checking the route…" }
-    : one.verdict === "blocked" ? { tone: "jam", text: "Jams at the hall corner" }
-    : one.verdict === "fits" ? { tone: "fit", text: "Fits this measured route" }
-    : { tone: "pending", text: "Fit not verified" });
-  const swap = state.swap;
-  setStatus("three", !swap ? { tone: "idle", text: "Not tried yet" }
-    : state.phase === "swap" ? { tone: "pending", text: "Taking the same turn…" }
-    : swap.verdict === "fits" ? { tone: "fit", text: `Fits this measured route · ${Math.min(...swap.packages.map((p) => p.clearance))} mm to spare` }
-    : swap.verdict === "blocked" ? { tone: "jam", text: "Blocked" } : { tone: "pending", text: "Fit not verified" });
-  $("swap").hidden = !(state.phase === "jam");
-  $("replay").hidden = !(state.phase === "fit" || state.phase === "offer");
+  const settled = !["loading", "approach"].includes(state.phase);
+  setStatus("one", statusOf(state.one, { busy: !settled && state.view === "one" }) ?? { tone: "pending", text: "Checking the route…" });
+  setStatus("three", !state.swap ? { tone: "idle", text: "Not tried yet" }
+    : statusOf(state.swap, { busy: state.phase === "swap" }) ?? { tone: "pending", text: "Taking the same turn…" });
+  $("swap").hidden = !(state.view === "one" && ["jam", "one-fit", "unverified"].includes(state.phase));
+  $("replay").hidden = !(["fit", "three-jam", "offer"].includes(state.phase));
 }
 
 function setStatus(which, { tone, text }) {
-  const row = $(`option-${which}`);
-  row.dataset.tone = tone;
+  $(`option-${which}`).dataset.tone = tone;
   $(`${which}-status`).textContent = text;
 }
 
 function canvasLabel() {
-  if (state.phase === "jam") return "Floor plan: the one big sofa box is stuck against the outer wall at the hall corner.";
+  if (state.phase === "jam") return "Floor plan: the one big sofa box is stuck on the way in.";
+  if (state.phase === "one-fit") return "Floor plan: the one big sofa box went round the hall corner into the living room.";
   if (state.phase === "fit") return "Floor plan: three smaller boxes went round the hall corner and the sofa is assembled in the living room.";
+  if (state.phase === "three-jam") return "Floor plan: a smaller box is stuck on the way in.";
   if (state.phase === "swap") return "Floor plan: three smaller boxes are moving round the hall corner.";
   return "Floor plan: one big sofa box is moving along the hall toward a corner.";
 }
 
+const inUnits = (mm) => (state.units === "mm" ? `${Math.round(mm)} mm` : `${(Math.round((mm / MM_PER_IN) * 8) / 8).toFixed(2).replace(/\.?0+$/, "")} in`);
+
 function doorReadout(plan) {
   const door = plan.elements.find((e) => e.kind === "door");
   const open = Math.min(...plan.gates.filter((g) => g.label === door.label).map((g) => g.open));
-  $("door-readout").textContent = `${door.label}: ${open} mm clear`;
+  $("door-readout").textContent = `${door.label}: ${inUnits(open)} clear`;
 }
 
-async function checkOne() {
-  const result = await runFit(state.home, SAMPLE_ONE_BOX);
-  state.plan = result.plan;
-  state.one = result.fit.packages[0];
-  doorReadout(result.plan);
-  return result;
+function sceneTimeline(view, { from } = {}) {
+  if (view === "offer") return offerTimeline();
+  const result = view === "one" ? state.one : state.swap;
+  const label = view === "one" ? "One big box" : null;
+  if (result.verdict === "fits") {
+    return fitTimeline(view === "one" ? { packages: [result] } : result, { from, labels: label ? [label] : null, settled: () => setPhase(view === "one" ? "one-fit" : "fit") });
+  }
+  const blocked = view === "one" ? result : result.packages.find((p) => p.verdict === "blocked");
+  if (blocked?.attempt) return jamTimeline(blocked, { tag: label ?? blocked.label, settled: () => setPhase(view === "one" ? "jam" : "three-jam") });
+  return stillTimeline({ settled: () => setPhase("unverified") });
+}
+
+async function checkAll() {
+  const ticket = ++state.checkSeq;
+  const home = sampleHome({ leafRemoved: state.leafRemoved, dimensions: state.dimensions });
+  const jobs = [runFit(home, SAMPLE_ONE_BOX)];
+  if (state.swap) jobs.push(runFit(home, SAMPLE_SWAP));
+  if (state.offer) jobs.push(runFit(home, state.offer.offer.packages));
+  const results = await Promise.all(jobs);
+  if (ticket !== state.checkSeq) return null;
+  const [one, swap, offer] = results;
+  state.home = home;
+  state.plan = one.plan;
+  state.one = one.fit.packages[0] ?? { verdict: one.fit.verdict, reasons: one.fit.reasons };
+  if (swap) state.swap = swap.fit;
+  if (offer) state.offer = { ...state.offer, fit: offer.fit };
+  doorReadout(one.plan);
+  return results.reduce((sum, r) => sum + r.ms, 0);
 }
 
 async function start() {
-  await checkOne();
+  await checkAll();
+  state.view = "one";
   setPhase("approach");
   stage.resize();
-  play(jamTimeline(state.one, { tag: "One big box" }));
+  play(sceneTimeline("one"));
 }
 
 async function trySwap() {
   $("swap").disabled = true;
-  const result = await runFit(state.home, SAMPLE_SWAP);
+  const home = state.home;
+  const result = await runFit(home, SAMPLE_SWAP);
   state.swap = result.fit;
   $("swap").disabled = false;
-  setPhase("swap");
   const one = state.one;
-  const line = track(one.attempt, reach(one.footprint));
-  const pose = one.contact ? poseAt(line, distanceAt(line, one.contact.segment, one.contact.t)) : one.attempt.at(-1);
-  if (result.fit.verdict !== "fits") {
-    setPhase("fit");
-    return;
-  }
-  play(fitTimeline(result.fit, { from: { pose, footprint: one.footprint, point: one.contact?.point }, }));
+  const from = one.verdict === "blocked" && one.attempt ? (() => {
+    const line = track(one.attempt, reach(one.footprint));
+    const pose = one.contact ? poseAt(line, distanceAt(line, one.contact.segment, one.contact.t)) : one.attempt.at(-1);
+    return { pose, footprint: one.footprint, point: one.contact?.point };
+  })() : null;
+  state.view = "three";
+  setPhase("swap");
+  play(sceneTimeline("three", { from: result.fit.verdict === "fits" ? from : null }));
 }
 
 function replay() {
+  state.view = "one";
   setPhase("approach");
-  play(jamTimeline(state.one, { tag: "One big box" }));
+  play(sceneTimeline("one"));
 }
 
-async function toggleLeaf() {
+async function recheck({ animate }) {
+  const ms = await checkAll();
+  if (ms === null) return;
+  showTiming(ms);
+  if (state.view === "offer") return replayOffer({ animate });
+  if (animate) setPhase(state.view === "one" ? "approach" : "swap");
+  play(sceneTimeline(state.view), { animate });
+}
+
+function toggleLeaf() {
   state.leafRemoved = $("leaf").checked;
-  state.home = sampleHome({ leafRemoved: state.leafRemoved });
-  await checkOne();
-  const phase = state.phase;
-  if (phase === "fit" || phase === "swap") {
-    const result = await runFit(state.home, SAMPLE_SWAP);
-    state.swap = result.fit;
-    const timeline = fitTimeline(result.fit, {});
-    state.timeline = { ...timeline, start: performance.now() - timeline.duration, fired: timeline.events.length };
-    cancelAnimationFrame(state.raf);
-    setPhase("fit");
-  } else {
-    const timeline = jamTimeline(state.one, { tag: "One big box" });
-    state.timeline = { ...timeline, start: performance.now() - timeline.duration, fired: timeline.events.length };
-    cancelAnimationFrame(state.raf);
-    setPhase("jam");
-  }
-  paint();
+  return recheck({ animate: false });
 }
 
 const ASK_STEPS = {
-  contacting: "Fetching SplitBox's published agent…",
-  asking: "SplitBox's agent is choosing a packing…",
-  checking: "Checking every box on your route, here in this tab…",
+  contacting: (name) => `Fetching ${name}'s published agent…`,
+  asking: (name) => `${name}'s agent is choosing a packing…`,
+  checking: () => "Checking every box on your route, here in this tab…",
 };
 
-function askStatus(html, tone = "") {
+function askStatus(nodes, tone = "") {
   const box = $("ask-result");
   box.hidden = false;
   box.dataset.tone = tone;
-  box.replaceChildren(...html);
+  box.replaceChildren(...nodes);
 }
 
 const el = (tag, props = {}, ...children) => {
@@ -324,9 +378,13 @@ const el = (tag, props = {}, ...children) => {
   return node;
 };
 
-function consentCard({ host, brief }) {
+function consentCard({ host, brief, name }) {
   const dialog = $("consent");
   $("consent-host").textContent = host;
+  $("consent-mark").textContent = name.slice(0, 1);
+  $("consent-title").textContent = `Ask ${name} for another way to deliver?`;
+  $("consent-what").textContent = `${name}'s own agent suggests a different packing for this sofa. ClearPath then checks every box on your route, here in this tab.`;
+  $("consent-sent").textContent = `${name} gets only this:`;
   $("consent-brief").textContent = brief;
   $("consent-choice").hidden = false;
   $("consent-key").hidden = true;
@@ -354,6 +412,7 @@ function consentCard({ host, brief }) {
 
 function keyStep() {
   const dialog = $("consent");
+  if (!dialog.open) dialog.showModal();
   $("consent-choice").hidden = true;
   $("consent-key").hidden = false;
   $("key-note").textContent = "";
@@ -378,94 +437,223 @@ function keyStep() {
   });
 }
 
-async function askSplitBox() {
+function consented() {
+  return new Set(JSON.parse(sessionStorage.getItem(CONSENT_ITEM) ?? "[]"));
+}
+
+function prepare(setup) {
+  const engine = new Engine({ originUrl: location.origin, byokKey: setup.key, routerOverride: setup.router || OtariConnect.routerFor(setup.key), sandboxWorkerUrl: new URL("../runtime/sandbox-worker.js", import.meta.url).href });
+  const loaded = engine.loadTop().then(() => engine);
+  loaded.catch((error) => console.warn("ClearPath's own network didn't load yet:", error.message));
+  return { key: setup.key, loaded };
+}
+
+async function readyEngine(setup) {
+  const ready = state.ready?.key === setup.key ? state.ready : prepare(setup);
+  state.ready = null;
+  return ready.loaded;
+}
+
+async function askSeller() {
   if (state.askBusy) return;
   state.askBusy = true;
   $("ask").disabled = true;
+  const seller = state.seller;
   try {
-    const scout = new Engine({ originUrl: location.origin });
-    await scout.loadTop();
-    const peer = linkedPeer(scout);
-    if (!peer) {
-      askStatus([el("p", { textContent: "No seller is linked to ClearPath." })], "warn");
-      return;
-    }
-    const brief = briefFor(SAMPLE_PRODUCT);
-    const host = new URL(peer.origin).host;
-    const remembered = sessionStorage.getItem(CONSENT_ITEM) === peer.origin;
-    const decision = remembered ? "allow" : await consentCard({ host, brief });
+    const origin = new URL(seller.link).origin;
+    const brief = briefFor(seller.product);
+    const decision = consented().has(origin) ? "allow" : await consentCard({ host: new URL(origin).host, brief, name: seller.name });
     if (decision !== "allow") {
-      askStatus([el("p", { className: "ask-headline", textContent: "SplitBox wasn't contacted." }), el("p", { textContent: "Nothing left this tab." })], "quiet");
+      askStatus([el("p", { className: "ask-headline", textContent: `${seller.name} wasn't contacted.` }), el("p", { textContent: "Nothing left this tab." })], "quiet");
       return;
     }
-    sessionStorage.setItem(CONSENT_ITEM, peer.origin);
+    sessionStorage.setItem(CONSENT_ITEM, JSON.stringify([...consented(), origin]));
     let setup = loadTabByokSetup();
     if (!setup.key) setup = await keyStep();
     else if ($("consent").open) $("consent").close();
     if (!setup?.key) {
-      askStatus([el("p", { className: "ask-headline", textContent: "SplitBox wasn't contacted." }), el("p", { textContent: "Connect an Otari account to run SplitBox's agent." })], "quiet");
+      askStatus([el("p", { className: "ask-headline", textContent: `${seller.name} wasn't contacted.` }), el("p", { textContent: `Connect an Otari account to run ${seller.name}'s agent.` })], "quiet");
       return;
     }
-    await runAsk({ peer, brief, setup });
+    await runAsk({ seller, brief, setup });
   } finally {
     state.askBusy = false;
     $("ask").disabled = false;
+    const setup = loadTabByokSetup();
+    if (setup.key) state.ready = prepare(setup);
   }
 }
 
-async function runAsk({ peer, brief, setup }) {
+async function runAsk({ seller, brief, setup }) {
+  askStatus([el("p", { className: "ask-step", textContent: ASK_STEPS.contacting(seller.name) })]);
   const started = performance.now();
-  askStatus([el("p", { className: "ask-step", textContent: ASK_STEPS.contacting })]);
-  const engine = new Engine({ originUrl: location.origin, byokKey: setup.key, routerOverride: setup.router || OtariConnect.routerFor(setup.key), sandboxWorkerUrl: new URL("../runtime/sandbox-worker.js", import.meta.url).href });
+  let engine;
+  try {
+    engine = await readyEngine(setup);
+  } catch (error) {
+    askStatus([el("p", { className: "ask-headline", textContent: "ClearPath's own agent didn't load." }), el("p", { textContent: `${error.message} Nothing was sent to ${seller.name}.` })], "warn");
+    return;
+  }
+  linkSeller(engine, seller.link);
+  const home = state.home;
   const result = await askForAnotherWay({
     engine,
-    product: SAMPLE_PRODUCT,
-    home: state.home,
-    consent: async (info) => (info.origin === peer.origin && info.brief === brief ? "allow" : "deny"),
-    check: async (home, packages) => (await runFit(home, packages)).fit,
-    onStep: (step) => askStatus([el("p", { className: "ask-step", textContent: ASK_STEPS[step] })]),
+    product: seller.product,
+    home,
+    consent: async (info) => (info.origin === new URL(seller.link).origin && info.brief === brief ? "allow" : "deny"),
+    check: async (packages) => (await runFit(home, packages)).fit,
+    onStep: (step) => askStatus([el("p", { className: "ask-step", textContent: ASK_STEPS[step](seller.name) })]),
   });
   const seconds = ((performance.now() - started) / 1000).toFixed(1);
   if (result.status === "unavailable") {
-    askStatus([el("p", { className: "ask-headline", textContent: "SplitBox's agent didn't answer." }), el("p", { textContent: result.reason })], "warn");
+    askStatus([el("p", { className: "ask-headline", textContent: `${seller.name}'s agent is unavailable.` }), el("p", { textContent: `${result.reason} Nothing was decided about your route.` })], "warn");
     return;
   }
   if (result.status === "refused") {
     askStatus([
-      el("p", { className: "ask-headline", textContent: "ClearPath turned down SplitBox's answer." }),
+      el("p", { className: "ask-headline", textContent: `ClearPath turned down ${seller.name}'s answer.` }),
       el("ul", {}, ...result.refusals.map((text) => el("li", { textContent: text }))),
     ], "jam");
     return;
   }
-  showOffer(result, seconds);
+  state.offer = { offer: result.offer, fit: result.fit, seconds };
+  state.view = "offer";
+  replayOffer({ animate: true });
 }
 
-function showOffer({ offer, fit }, seconds) {
+function offerTimeline() {
+  const { offer, fit } = state.offer;
+  const blocked = fit.packages.find((p) => p.verdict === "blocked");
+  if (fit.verdict === "fits") return fitTimeline(fit, { labels: [offer.mode.label], settled: () => {} });
+  if (blocked?.attempt) return jamTimeline(blocked, { tag: blocked.label, settled: () => {} });
+  return stillTimeline({ settled: () => {} });
+}
+
+function replayOffer({ animate }) {
+  const { offer, fit, seconds } = state.offer;
   const fits = fit.verdict === "fits";
   const blocked = fit.packages.find((p) => p.verdict === "blocked");
-  const delivery = { confirmed: "Home delivery is in SplitBox's records.", unconfirmed: "Home delivery comes from SplitBox's notes, not its records.", "not offered": "SplitBox doesn't deliver this packing to the home." }[offer.delivery];
+  const delivery = {
+    confirmed: `Home delivery is in ${offer.publisher}'s records.`,
+    unconfirmed: `Home delivery comes from ${offer.publisher}'s notes, not its records.`,
+    "not offered": `${offer.publisher} doesn't deliver this packing to the home.`,
+  }[offer.delivery];
+  const verdict = fits ? `✓ ${offer.packages.length === 1 ? "This box fits" : "These boxes fit"} your route`
+    : blocked ? `✕ ${blocked.label} is blocked on your route` : "Fit not verified on your route";
   askStatus([
     el("p", { className: "ask-headline", textContent: `${offer.publisher} offers: ${offer.mode.label}` }),
-    el("p", { className: `ask-verdict tone-${fits ? "fit" : "jam"}`, textContent: fits ? `✓ ${offer.packages.length === 1 ? "This box fits" : "These boxes fit"} your route` : `✕ ${blocked?.label ?? "A box"} is blocked on your route` }),
+    el("p", { className: `ask-verdict tone-${fits ? "fit" : "jam"}`, textContent: verdict }),
     ...offer.evidence.filter((e) => e.found).slice(0, 1).map((e) => el("blockquote", { textContent: `“${e.quote}”` }, el("cite", { textContent: ` ${offer.publisher} note ${e.note}` }))),
     el("p", { className: "ask-meta", textContent: `${delivery} Answered in ${seconds} s.` }),
   ], fits ? "fit" : "jam");
   state.phase = "offer";
   document.body.dataset.phase = "offer";
-  $("headline").textContent = fits ? `${offer.publisher}'s ${offer.packages.length === 1 ? "box fits" : "boxes fit"} this turn` : `${offer.publisher}'s ${offer.packages.length === 1 ? "box jams" : "boxes jam"}`;
+  const many = offer.packages.length > 1;
+  $("headline").textContent = fits ? `${offer.publisher}'s ${many ? "boxes fit" : "box fits"} this turn` : `${offer.publisher}'s ${many ? "boxes jam" : "box jams"}`;
   $("detail").textContent = `${offer.mode.label}, checked on your route here in this tab.`;
   renderOptions();
   $("stage-tag").textContent = offer.mode.label;
   $("stage-tag").hidden = false;
-  if (fits) play(fitTimeline(fit, { labels: [offer.mode.label], settled: () => {} }));
-  else if (blocked) play(jamTimeline(blocked, { tag: blocked.label, settled: () => {} }));
+  play(offerTimeline(), { animate });
+}
+
+function pickSeller(id) {
+  state.seller = sellerFor(id);
+  sessionStorage.setItem(SELLER_ITEM, state.seller.id);
+  const url = new URL(location.href);
+  if (state.seller.id === SELLERS[0].id) url.searchParams.delete("seller");
+  else url.searchParams.set("seller", state.seller.id);
+  history.replaceState(null, "", url);
+  $("ask-label").textContent = `Ask ${state.seller.name}`;
+  $("seller").value = state.seller.id;
+}
+
+function showTiming(ms) {
+  $("dims-timing").textContent = `Re-checked in ${ms < 10 ? ms.toFixed(1) : Math.round(ms)} ms, in this tab.`;
+  $("dims-timing").dataset.tone = "ok";
+}
+
+function fieldValue(name) {
+  const value = Number($(`dim-${name}`).value);
+  return state.units === "mm" ? value : value * MM_PER_IN;
+}
+
+function writeFields() {
+  for (const name of Object.keys(DIMENSION_LIMITS)) {
+    const input = $(`dim-${name}`);
+    const mm = state.dimensions[name];
+    input.value = state.units === "mm" ? String(Math.round(mm)) : String(Math.round((mm / MM_PER_IN) * 100) / 100);
+    input.step = state.units === "mm" ? "5" : "0.25";
+    input.min = String(state.units === "mm" ? DIMENSION_LIMITS[name].min : Math.ceil((DIMENSION_LIMITS[name].min / MM_PER_IN) * 4) / 4);
+    input.max = String(state.units === "mm" ? DIMENSION_LIMITS[name].max : Math.floor((DIMENSION_LIMITS[name].max / MM_PER_IN) * 4) / 4);
+    input.removeAttribute("aria-invalid");
+  }
+  for (const unit of document.querySelectorAll(".dims-unit")) unit.textContent = state.units;
+  for (const button of document.querySelectorAll("[data-units]")) button.setAttribute("aria-pressed", String(button.dataset.units === state.units));
+}
+
+function readFields() {
+  const next = Object.fromEntries(Object.keys(DIMENSION_LIMITS).map((name) => [name, fieldValue(name)]));
+  const problem = dimensionProblem(next);
+  for (const name of Object.keys(DIMENSION_LIMITS)) $(`dim-${name}`).toggleAttribute("aria-invalid", problem?.name === name);
+  if (problem) {
+    $("dims-timing").textContent = state.units === "mm" ? problem.message : problem.message.replace(/between (\d+) and (\d+) mm/, (_, a, b) => `between ${inUnits(Number(a))} and ${inUnits(Number(b))}`);
+    $("dims-timing").dataset.tone = "warn";
+    return;
+  }
+  state.dimensions = next;
+  markCustom();
+  return recheck({ animate: true });
+}
+
+function markCustom() {
+  const custom = Object.keys(SAMPLE_DIMENSIONS).some((name) => Math.abs(state.dimensions[name] - SAMPLE_DIMENSIONS[name]) > 0.5);
+  $("sample-badge").textContent = custom ? "Your measurements" : "Sample flat";
+  $("stage-note").textContent = custom ? "Your measurements · flat route check" : "Sample data · flat route check";
+}
+
+function openDims(open) {
+  $("dims").hidden = !open;
+  $("dims-toggle").setAttribute("aria-expanded", String(open));
+  if (open) $("dim-door").focus();
+}
+
+function bindDims() {
+  $("dims-toggle").addEventListener("click", () => openDims($("dims").hidden));
+  $("dims-close").addEventListener("click", () => openDims(false));
+  $("dims").addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      openDims(false);
+      $("dims-toggle").focus();
+    }
+  });
+  $("dims-form").addEventListener("input", readFields);
+  $("dims-form").addEventListener("submit", (event) => event.preventDefault());
+  for (const button of document.querySelectorAll("[data-units]")) {
+    button.addEventListener("click", () => {
+      state.units = button.dataset.units;
+      writeFields();
+      doorReadout(state.plan);
+    });
+  }
+  $("dims-reset").addEventListener("click", () => {
+    state.dimensions = { ...SAMPLE_DIMENSIONS };
+    writeFields();
+    markCustom();
+    recheck({ animate: true });
+  });
+  writeFields();
 }
 
 async function boot() {
   $("swap").addEventListener("click", trySwap);
   $("replay").addEventListener("click", replay);
   $("leaf").addEventListener("change", toggleLeaf);
-  $("ask").addEventListener("click", askSplitBox);
+  $("ask").addEventListener("click", askSeller);
+  $("seller").replaceChildren(...SELLERS.map((s) => el("option", { value: s.id, textContent: s.name })));
+  $("seller").addEventListener("change", () => pickSeller($("seller").value));
+  pickSeller(state.seller.id);
+  bindDims();
   new ResizeObserver(() => {
     stage.resize();
     paint();
@@ -473,6 +661,8 @@ async function boot() {
   setPhase("loading");
   const connected = await OtariConnect.finish();
   if (connected) askStatus([el("p", { textContent: connected.message })], connected.status === "connected" ? "quiet" : "warn");
+  const setup = loadTabByokSetup();
+  if (setup.key) state.ready = prepare(setup);
   await start();
 }
 

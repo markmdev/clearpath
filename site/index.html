@@ -13,10 +13,10 @@
     <section class="panel" aria-labelledby="headline">
       <header class="brand">
         <span class="wordmark">ClearPath</span>
-        <span class="sample-badge">Sample flat</span>
+        <span class="sample-badge" id="sample-badge">Sample flat</span>
       </header>
       <div class="story" aria-live="polite">
-        <p class="kicker">Halden sofa · third-floor walk-up</p>
+        <p class="kicker">Three-seat sofa · third-floor walk-up</p>
         <h1 id="headline">Will one big box get round this corner?</h1>
         <p id="detail" class="detail">Sample walk-up flat. The shopper's sofa arrives in one carton.</p>
       </div>
@@ -36,8 +36,11 @@
       </div>
       <section class="live" aria-labelledby="ask">
         <div class="live-row">
-          <button id="ask" class="live-button" type="button"><span class="live-dot" aria-hidden="true"></span>Ask SplitBox</button>
-          <p class="live-note">Ask the seller's own agent for another way to deliver.</p>
+          <button id="ask" class="live-button" type="button"><span class="live-dot" aria-hidden="true"></span><span id="ask-label">Ask SplitBox</span></button>
+          <div class="live-note">
+            <p>Ask the seller's own agent for another way to deliver.</p>
+            <label class="seller-pick">Test seller <select id="seller" aria-label="Test seller to ask"></select></label>
+          </div>
         </div>
         <div id="ask-result" class="ask-result" aria-live="polite" hidden></div>
       </section>
@@ -45,25 +48,54 @@
         <label class="switch">
           <input type="checkbox" id="leaf" role="switch">
           <span class="track" aria-hidden="true"></span>
-          <span>Door leaf removed</span>
+          <span class="switch-text"><span>Door leaf removed</span><span id="door-readout" class="readout">Flat door: 755 mm clear</span></span>
         </label>
-        <span id="door-readout" class="readout">Flat door: 755 mm clear</span>
+        <button id="dims-toggle" class="dims-toggle" type="button" aria-expanded="false" aria-controls="dims">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 13.5 13.5 2.5l4 4-11 11z"/><path d="m6 10 1.6 1.6M8.5 7.5l2.2 2.2M11 5l1.6 1.6"/></svg>
+          Your own corner
+        </button>
       </footer>
+      <div id="dims" class="dims" role="group" aria-labelledby="dims-title" hidden>
+        <div class="dims-head">
+          <h2 id="dims-title">Enter your own dimensions</h2>
+          <button id="dims-close" class="dims-close" type="button" aria-label="Close">×</button>
+        </div>
+        <div class="units" role="group" aria-label="Units">
+          <button type="button" data-units="mm" aria-pressed="true">mm</button>
+          <button type="button" data-units="in" aria-pressed="false">in</button>
+        </div>
+        <form id="dims-form" class="dims-form">
+          <label for="dim-door">Entry door, clear width</label>
+          <span class="dims-field"><input id="dim-door" type="number" inputmode="decimal"><span class="dims-unit">mm</span></span>
+          <label for="dim-leaf">Open door leaf takes</label>
+          <span class="dims-field"><input id="dim-leaf" type="number" inputmode="decimal"><span class="dims-unit">mm</span></span>
+          <label for="dim-entryHall">Entry hall width</label>
+          <span class="dims-field"><input id="dim-entryHall" type="number" inputmode="decimal"><span class="dims-unit">mm</span></span>
+          <label for="dim-innerHall">Inner hall width</label>
+          <span class="dims-field"><input id="dim-innerHall" type="number" inputmode="decimal"><span class="dims-unit">mm</span></span>
+        </form>
+        <p id="dims-timing" class="dims-timing" aria-live="polite">Change a number and the route is checked again.</p>
+        <div class="dims-foot">
+          <p class="dims-promise">Your floorplan stays here.</p>
+          <button id="dims-reset" class="dims-reset" type="button">Reset to sample</button>
+        </div>
+      </div>
     </section>
     <section class="stage-wrap" aria-label="Floor plan">
       <canvas id="stage" role="img" aria-label="Floor plan: one big sofa box is moving along the hall toward a corner."></canvas>
       <p class="stage-tag" id="stage-tag" aria-hidden="true" hidden>Three smaller boxes</p>
-      <p class="stage-note" aria-hidden="true">Sample data · flat route check</p>
+      <nav class="doc-links" aria-label="Evidence"><a href="results.html">Results</a><a href="conformance.html">Conformance</a></nav>
+      <p class="stage-note" id="stage-note" aria-hidden="true">Sample data · flat route check</p>
     </section>
   </main>
 
   <dialog id="consent" class="consent" aria-labelledby="consent-title">
     <div id="consent-choice">
-      <p class="consent-site"><span class="site-mark" aria-hidden="true">S</span><span id="consent-host">SplitBox</span></p>
+      <p class="consent-site"><span class="site-mark" id="consent-mark" aria-hidden="true">S</span><span id="consent-host">SplitBox</span></p>
       <h2 id="consent-title">Ask SplitBox for another way to deliver?</h2>
-      <p>SplitBox's own agent suggests a different packing for this sofa. ClearPath then checks every box on your route, here in this tab.</p>
+      <p id="consent-what">SplitBox's own agent suggests a different packing for this sofa. ClearPath then checks every box on your route, here in this tab.</p>
       <p class="promise">Your floorplan stays here.</p>
-      <p class="sent-label">SplitBox gets only this:</p>
+      <p class="sent-label" id="consent-sent">SplitBox gets only this:</p>
       <blockquote id="consent-brief" class="brief"></blockquote>
       <div class="consent-actions">
         <button id="consent-deny" class="quiet" type="button">Don't allow</button>
@@ -72,7 +104,7 @@
     </div>
     <div id="consent-key" hidden>
       <h2>Connect your AI account</h2>
-      <p>SplitBox's agent runs in this tab on your own Otari account. You pay for your own model calls.</p>
+      <p>The seller's agent runs in this tab on your own Otari account. You pay for your own model calls.</p>
       <button id="key-connect" class="primary" type="button">Connect with Otari</button>
       <form id="key-form" class="key-form">
         <label for="key-input">Or paste an Otari key</label>

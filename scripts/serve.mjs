@@ -51,8 +51,8 @@ export function serve(name, port) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const origins = JSON.parse(readFileSync(process.argv[2] ?? "origins.local.json", "utf8"));
-  const servers = await Promise.all(["clearpath", "splitbox"].map((name) => serve(name, Number(new URL(origins[name]).port))));
-  console.log(`serving ${origins.clearpath} and ${origins.splitbox}`);
+  const servers = await Promise.all(["clearpath", "splitbox", "fernhouse"].map((name) => serve(name, Number(new URL(origins[name]).port))));
+  console.log(`serving ${origins.clearpath}, ${origins.splitbox} and ${origins.fernhouse}`);
   const stop = () => Promise.all(servers.map((s) => new Promise((r) => s.close(r)))).then(() => process.exit(0));
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);

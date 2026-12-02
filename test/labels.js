@@ -109,7 +109,7 @@ export function sliceProof(scene, proof, footprint, pkg) {
     const result = sliceBlocked(scene, footprint, (slice * Math.PI) / 180, centers, { grid: 24, sample: 10 });
     if (!result.blocked) return { label: "unknown", evidence: `slice at ${slice}° has a free spot near ${result.at.map(Math.round)}` };
   }
-  return { label: "blocked", evidence: `gate allows ${Math.round(allowedFrom)}°–${Math.round(allowedTo)}°, start ${Math.round(start)}°, every position before the gate overlaps a wall at ${s1}° and ${s2}°` };
+  return { label: "blocked", evidence: `gate allows ${Math.round(allowedFrom)}°–${Math.round(allowedTo)}°, start ${Math.round(start)}°, every position before the gate overlaps a wall at ${Math.round(s1 * 10) / 10}° and ${Math.round(s2 * 10) / 10}°` };
 }
 
 function witnessed(scene, check, input) {
