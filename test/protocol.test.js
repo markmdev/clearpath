@@ -4,7 +4,9 @@ import { test } from "node:test";
 import { Engine } from "../runtime/engine.js";
 import { clearpathBundle, publisherBundle, PUBLISHERS } from "../scripts/bundles.js";
 import { CLERK, askForAnotherWay, briefFor, delegateInNetwork, linkSeller } from "../site/ask.js";
-import { registerActions } from "../site/actions.js";
+import { openDesk, registerActions } from "../site/actions.js";
+import { sharedApplyOffer } from "../bridge/bridge-actions.js";
+import { productFor, SELLERS } from "../site/sellers.js";
 import { checkFit } from "../site/offer.js";
 import { SAMPLE_PRODUCT, sampleHome } from "../site/sample.js";
 
@@ -180,6 +182,7 @@ test("a link to a network SplitBox doesn't publish fails closed, without running
   assert.match(result.reason, /No published network named 'splitbox_offers_v9'/);
   const fetched = outbound(scene.log).filter((r) => r.url.startsWith(SPLITBOX)).map((r) => new URL(r.url).pathname);
   assert.ok(!fetched.includes("/splitbox_offers.network.json"));
+  assert.ok(!fetched.includes("/offers/records.json") && !fetched.includes("/offers/notes.json"), `read seller data before the network resolved: ${fetched.join(", ")}`);
   assert.equal(result.offer, undefined);
 });
 
@@ -267,7 +270,7 @@ test("ClearPath's own network delegates to its internal clerk, which applies the
   const scene = world({ proposal: proposalFor({ id: "HAL-SEC-3", operations: ["curbside_drop", "home_delivery"], evidence: [{ note_id: "N4", quote: "Section-carton sets qualify for split-box home delivery" }] }) });
   const home = privateHome("wide");
   const run = await inWorld(scene, async (engine) => {
-    const out = await delegateInNetwork({ engine, product: SAMPLE_PRODUCT, check: async (packages) => checkFit(home, packages), fetchImpl: scene.fetchImpl });
+    const out = await delegateInNetwork({ engine, product: SAMPLE_PRODUCT, check: async (packages) => checkFit(home, packages), fetchImpl: scene.fetchImpl, consent: async () => "allow" });
     const agents = engine.trace.events.filter((e) => e.kind === "agent" && e.phase === "start").map((e) => e.agent);
     const tools = engine.trace.events.filter((e) => e.kind === "tool" && e.phase === "start").map((e) => e.tool);
     return { ...out, agents, tools };
@@ -320,4 +323,75 @@ test("both origins publish a valid manifest, a two-agent seller network, links a
   assert.deepEqual(manifest2.allowed_peers, [SPLITBOX, FERNHOUSE]);
   assert.deepEqual(manifest2.actions.agentTools, ["apply_offer"]);
   assert.deepEqual(JSON.parse(cp.get("clearpath_scout.network.json")).tools.map((t) => t.name), ["delivery_scout", "offer_clerk"]);
+});
+
+test("ClearPath's full network asks before it reads anything from the seller, and saying no reads nothing", async () => {
+  const scene = world({ proposal: proposalFor({ id: "HAL-SEC-3" }) });
+  let asked = null;
+  const run = await inWorld(scene, (engine) => delegateInNetwork({ engine, product: SAMPLE_PRODUCT, check: async (packages) => checkFit(sampleHome(), packages), fetchImpl: scene.fetchImpl, consent: async (info) => { asked = info; return "deny"; } }));
+  assert.equal(run.status, "declined");
+  assert.equal(asked.origin, SPLITBOX);
+  assert.equal(asked.brief, briefFor(SAMPLE_PRODUCT));
+  assert.equal(outbound(scene.log).length, 0);
+});
+
+test("the finish picked on the page goes into the brief, and nothing else about the shopper does", () => {
+  const splitbox = SELLERS.find((s) => s.id === "splitbox");
+  assert.deepEqual(splitbox.finishes.map((f) => f.label), ["Oat linen", "Charcoal velvet"]);
+  const velvet = productFor(splitbox, "charcoal-velvet");
+  assert.equal(velvet.variant, "charcoal-velvet");
+  assert.match(briefFor(velvet), /^Product: Halden three-seat sofa \(SBX-HALDEN-3S\), charcoal velvet\. Brief: deliver into the home/);
+  assert.equal(productFor(splitbox, "no-such-finish").variant, "oat-linen");
+});
+
+test("SplitBox's one-carton answer for charcoal velvet is vetoed on the sample route by the local check", async () => {
+  const proposal = proposalFor({ id: "HAL-ASM-1", variant: "charcoal-velvet", evidence: [{ note_id: "N2", quote: "Charcoal velvet is made to order and only ever ships fully assembled." }] });
+  const product = productFor(SELLERS.find((s) => s.id === "splitbox"), "charcoal-velvet");
+  const { result } = await ask(world({ proposal }), { home: sampleHome(), product });
+  assert.equal(result.status, "offer");
+  assert.equal(result.offer.variant, "Charcoal velvet");
+  assert.equal(result.fit.verdict, "blocked");
+  assert.equal(result.fit.packages[0].certificate.kind, "turn");
+});
+
+const sharedFor = (scene) => sharedApplyOffer({ sellers: [`${SPLITBOX}/splitbox_offers`, `${FERNHOUSE}/fernhouse_offers`], fetchImpl: scene.fetchImpl, home: CLEARPATH });
+
+test("ClearPath's bridge shares a public apply_offer that checks a proposal against the seller's records and notes, and never sees a route", async () => {
+  const scene = world({});
+  const shared = sharedFor(scene);
+  assert.equal(shared.name, "apply_offer");
+  assert.equal(shared.effect, "read");
+  assert.equal(shared.availability, "bridge");
+  assert.deepEqual(shared.callerOrigins, ["*"]);
+  let shown = 0;
+  const close = openDesk({ records: {}, notes: {}, check: async () => { throw new Error("the bridge must not run the shopper's check"); }, show: () => { shown += 1; } });
+  try {
+    const good = await shared.execute(proposalFor({ id: "HAL-SEC-3", operations: ["curbside_drop", "home_delivery"], evidence: [{ note_id: "N4", quote: "Section-carton sets qualify for split-box home delivery" }] }));
+    assert.equal(good.status, "checked");
+    assert.match(good.message, /SplitBox's Three section cartons matches its published records and notes/);
+    assert.match(good.message, /clearpath\.test/);
+    assert.doesNotMatch(JSON.stringify(good), /fits|blocked|spare|clearance/);
+    const bad = await shared.execute(proposalFor({ id: "HAL-FRAME-2", operations: ["home_delivery"], evidence: [{ note_id: "N4", quote: "Frame-and-bale orders go to the kerb only." }] }));
+    assert.equal(bad.status, "refused");
+    assert.ok(bad.problems.some((text) => /contradicts home_delivery/.test(text)));
+    const fern = await shared.execute(proposalFor({ id: "OST-MOD-3", publisher: "fernhouse", operations: ["home_delivery"], evidence: [{ note_id: "P1", quote: "our pair of movers will bring them inside your home." }] }));
+    assert.equal(fern.status, "checked");
+  } finally {
+    close();
+  }
+  assert.equal(shown, 0);
+});
+
+test("the buyer origin publishes an action bridge a stock caller can load", () => {
+  const cp = clearpathBundle(origins);
+  const manifest = JSON.parse(cp.get("agent-manifest.json"));
+  assert.equal(manifest.actions.bridge, "./bridge/action-bridge.html");
+  const page = String(cp.get("bridge/action-bridge.html"));
+  assert.match(page, /<script type="module" src="\.\.\/runtime\/action-bridge\.js"><\/script>/);
+  const bridge = JSON.parse(cp.get("bridge/agent-manifest.json"));
+  assert.equal(bridge.networks[0].name, "clearpath_scout");
+  assert.deepEqual(bridge.actions, { version: 1, module: "./bridge-actions.js" });
+  assert.ok(cp.has("bridge/bridge-actions.js"));
+  assert.doesNotMatch(String(cp.get("bridge/bridge-actions.js")), /SPLITBOX_ORIGIN|FERNHOUSE_ORIGIN|CLEARPATH_ORIGIN/);
+  assert.doesNotMatch(String(cp.get("_headers")), /\/bridge\/[^\n]*\n\s+(X-Frame-Options|Content-Security-Policy)/);
 });

@@ -68,6 +68,7 @@ export function clearpathBundle(origins, { links } = {}) {
   for (const name of readdirSync(new URL("site/", root))) {
     if (/\.(js|css)$/.test(name)) files.set(`site/${name}`, withOrigins(read(`site/${name}`), origins));
   }
+  for (const name of readdirSync(new URL("bridge/", root))) files.set(`bridge/${name}`, withOrigins(read(`bridge/${name}`), origins));
   const network = parseHocon(withOrigins(read("site/clearpath_scout.hocon"), origins));
   files.set("clearpath_scout.network.json", `${JSON.stringify(network, null, 2)}\n`);
   for (const name of [...DISCOVERY, "_redirects", "agent-manifest.json", "conformance.html", "results.html"]) {

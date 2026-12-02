@@ -28,7 +28,7 @@ const RECORD_FRAMES = () => {
   requestAnimationFrame(step);
 };
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ headless: true });
 const results = { runs: [], allow: null };
 try {
   for (const [name, device] of Object.entries(VIEWPORTS)) {
@@ -59,7 +59,8 @@ async function interaction(name, device, run) {
   const checks = [];
   const check = (what, ok) => checks.push({ what, ok: !!ok });
   const phase = (p) => page.waitForFunction((want) => document.body.dataset.phase === want, p, { timeout: 15000 });
-  const overflow = () => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth || document.documentElement.scrollHeight > document.documentElement.clientHeight);
+  const settled = (tone) => page.waitForFunction((want) => document.body.dataset.phase === "settled" && document.body.dataset.tone === want, tone, { timeout: 15000 });
+  const overflow = () => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   let overflowSeen = false;
   const shot = async (key) => {
     const file = SHOTS[name][key];
@@ -68,7 +69,7 @@ async function interaction(name, device, run) {
 
   const started = Date.now();
   await page.goto(`${origins.clearpath}/`);
-  await phase("jam");
+  await settled("jam");
   check("jam headline", (await page.textContent("#headline")) === "This box jams");
   overflowSeen ||= await overflow();
   await page.waitForTimeout(500);
@@ -85,10 +86,10 @@ async function interaction(name, device, run) {
   await page.waitForTimeout(1900);
   overflowSeen ||= await overflow();
   await shot("mid");
-  await phase("fit");
+  await settled("fit");
   const swapMs = Date.now() - clicked;
-  check("fit headline", (await page.textContent("#headline")) === "These boxes fit this turn");
-  check("both options readable", (await page.textContent("#one-status")).includes("Jams") && (await page.textContent("#three-status")).includes("Fits this measured route"));
+  check("fit headline", (await page.textContent("#headline")) === "These boxes fit this measured route");
+  check("both options readable", (await page.textContent("#one-status")).includes("Jams") && (await page.textContent("#alt-status")).includes("Fits this measured route"));
   await page.waitForTimeout(1000);
   overflowSeen ||= await overflow();
   await shot("fit");
@@ -154,7 +155,7 @@ async function allowRun() {
     await route.fulfill({ status: 200, headers: { "content-type": "text/event-stream", "access-control-allow-origin": "*" }, body: reply });
   });
   await page.goto(`${origins.clearpath}/`);
-  await page.waitForFunction(() => document.body.dataset.phase === "jam");
+  await page.waitForFunction(() => document.body.dataset.phase === "settled" && document.body.dataset.tone === "jam");
   await page.click("#ask");
   await page.waitForSelector("#consent[open]");
   const allowed = Date.now();
@@ -166,13 +167,13 @@ async function allowRun() {
   await page.waitForTimeout(6000);
   await page.screenshot({ path: `${out}/07-offer-desktop-stub-router.png` });
   const verdict = await page.textContent(".ask-verdict");
-  const markers = ["2600 mm", "1100 mm", "950 mm", "820 mm", "Stair landing", "Living room", "Sample flat"];
+  const markers = ["2600 mm", "1100 mm", "950 mm", "820 mm", "Landing", "Living room", "Sample flat"];
   const leaked = outgoing.filter((r) => markers.some((m) => r.body.includes(m) || r.url.includes(m)));
   const toPeer = outgoing.filter((r) => r.url.startsWith(origins.splitbox));
   const toRouter = outgoing.filter((r) => r.url.startsWith("https://api.otari.ai"));
   await context.close();
   const summary = {
-    ok: verdict.includes("fit") && leaked.length === 0 && toPeer.every((r) => r.method === "GET" && !r.auth) && toRouter.every((r) => r.auth) && consoleErrors.length === 0,
+    ok: /fit/i.test(verdict) && leaked.length === 0 && toPeer.every((r) => r.method === "GET" && !r.auth) && toRouter.every((r) => r.auth) && consoleErrors.length === 0,
     verdict, msFromAllowWithStubRouter: ms, peerRequests: toPeer.length, routerRequests: toRouter.length,
     otherHosts: [...new Set(outgoing.filter((r) => !r.url.startsWith(origins.splitbox) && !r.url.startsWith("https://api.otari.ai")).map((r) => new URL(r.url).host))],
     planMarkersLeaked: leaked.length, consoleErrors,

@@ -30,10 +30,10 @@ export function dimensionProblem(dimensions) {
 }
 
 const hall = (leafRemoved, d) => ({
-  name: "Sample third-floor walk-up",
+  name: "Sample flat",
   tolerance: "10 mm",
   elements: [
-    { kind: "straight", label: "Stair landing", width: "1100 mm", length: "2600 mm" },
+    { kind: "straight", label: "Landing", width: "1100 mm", length: "2600 mm" },
     { kind: "door", label: "Flat door", clear: `${d.door} mm`, wall: "120 mm", height: "2030 mm", leaf: { side: "left", intrusion: `${d.leaf} mm`, depth: "820 mm", removed: leafRemoved } },
     { kind: "straight", label: "Entry hall", width: `${d.entryHall} mm`, length: "2400 mm" },
     { kind: "turn", label: "Hall corner", dir: "left", width: `${d.innerHall} mm` },

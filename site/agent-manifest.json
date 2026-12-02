@@ -5,7 +5,7 @@
       "name": "clearpath_scout",
       "front_man": "delivery_scout",
       "hocon": "./clearpath_scout.network.json",
-      "description": "A buyer's agent for a shopper whose sofa won't get round their stairs or hall. It asks the seller's own agent for another way to deliver the same sofa, with a short public brief; the shopper's tab then checks every package against the shopper's measurements, which never leave the tab. Its two agents: delivery_scout asks the linked seller, and offer_clerk applies the seller's proposal through the page's apply_offer action.",
+      "description": "A buyer's agent for a shopper whose sofa won't get round their hall. It asks a test publisher's own agent for another way to pack the same sofa, with a short public brief; the shopper's tab then checks every package on the shopper's measured flat route, which never leaves the tab. Called from another site, apply_offer only checks the proposal against the seller's published records and notes. Its two agents: delivery_scout asks the linked seller, and offer_clerk applies the seller's proposal through the page's apply_offer action.",
       "tags": [
         "agentified-website"
       ],
@@ -31,6 +31,7 @@
   "actions": {
     "version": 1,
     "module": "./site/actions.js",
+    "bridge": "./bridge/action-bridge.html",
     "agentTools": [
       "apply_offer"
     ]

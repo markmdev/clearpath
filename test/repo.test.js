@@ -59,3 +59,13 @@ test("the conformance test networks load, except the two that must fail closed",
   assert.throws(() => JSON.parse(read("site/test-networks/not-a-network/not_a_network.json")));
   assert.deepEqual(validateNetwork(new AgentNetwork(parseHocon(read("site/clearpath_scout.hocon")), "clearpath_scout")).errors, []);
 });
+
+test("no page or receipt prints any part of a key", () => {
+  const found = tracked.filter((path) => /^(site|bridge|evidence)\//.test(path) && /key ends|slice\(-4\)|keySuffix/i.test(read(path)));
+  assert.deepEqual(found, []);
+});
+
+test("ClearPath never saves a pasted key beyond the tab", () => {
+  const found = ours.filter((path) => /^(site|bridge)\//.test(path) && /OtariConnect\.saveKey|upsertByokProfile|localStorage\.setItem/.test(read(path)));
+  assert.deepEqual(found, []);
+});

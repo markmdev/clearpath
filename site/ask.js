@@ -3,6 +3,7 @@ import { consumeRemoteBudget } from "../runtime/runner.js";
 import { randomUuid } from "../runtime/web-crypto.js";
 import { APPLY_OFFER, openDesk } from "./actions.js";
 import { OFFER_CONTRACT, checkFit } from "./offer.js";
+import { openSeller } from "./offer-sources.js";
 
 export const LINK = "delivery_offers";
 export const CLERK = "offer_clerk";
@@ -25,23 +26,6 @@ export function linkSeller(engine, target) {
 }
 
 const host = (origin) => new URL(origin).host;
-
-async function json(fetchImpl, url) {
-  const response = await fetchImpl(url, { cache: "no-store", credentials: "omit" });
-  if (!response.ok) throw new Error(`${new URL(url).host} answered ${response.status} for ${new URL(url).pathname}`);
-  return response.json();
-}
-
-export async function openSeller(fetchImpl, peer) {
-  const manifest = await json(fetchImpl, `${peer.origin}/agent-manifest.json`);
-  const contract = manifest.offer_contract;
-  if (contract?.version !== OFFER_CONTRACT) throw new Error(`${host(peer.origin)} doesn't publish a ${OFFER_CONTRACT} offer contract.`);
-  const sources = Promise.all([
-    json(fetchImpl, new URL(contract.records, `${peer.origin}/`).href),
-    json(fetchImpl, new URL(contract.notes, `${peer.origin}/`).href),
-  ]);
-  return { brand: manifest.brand, proposalAgent: contract.proposal_agent, sources };
-}
 
 export function composition({ signal, onAgentCall }) {
   return {
@@ -92,11 +76,13 @@ export async function askForAnotherWay({ engine, product, home, consent, signal,
   const chain = [`${engine.top.base}::${engine.top.network.name}`];
   let session;
   let seller;
+  let sources;
   try {
     [session, seller] = await Promise.all([
       engine.resolveRemote(peer.target, chain, undefined, engine.top.manifest),
-      openSeller(fetchImpl, peer),
+      openSeller(fetchImpl, peer.origin),
     ]);
+    sources = seller.read().then((files) => ({ files }), (error) => ({ error }));
   } catch (error) {
     return done({ status: "unavailable", reason: error.message });
   }
@@ -126,22 +112,20 @@ export async function askForAnotherWay({ engine, product, home, consent, signal,
   }
 
   onStep("checking");
-  let records;
-  let notes;
-  try {
-    [records, notes] = await seller.sources;
-  } catch (error) {
-    return done({ status: "unavailable", reason: error.message, proposal });
-  }
+  const read = await sources;
+  if (read.error) return done({ status: "unavailable", reason: read.error.message, proposal });
+  const [records, notes] = read.files;
   return done(await applyProposal(engine, proposal, { records, notes, check }));
 }
 
-export async function delegateInNetwork({ engine, product, check, signal, fetchImpl = fetch }) {
+export async function delegateInNetwork({ engine, product, check, consent, signal, fetchImpl = fetch }) {
   if (!engine.top) await engine.loadTop();
   const peer = linkedPeer(engine);
   const brief = briefFor(product);
-  const seller = await openSeller(fetchImpl, peer);
-  const [records, notes] = await seller.sources;
+  const decision = await consent({ origin: peer.origin, host: host(peer.origin), network: peer.network, brief });
+  if (decision !== "allow") return { status: "declined", peer, brief };
+  const seller = await openSeller(fetchImpl, peer.origin);
+  const [records, notes] = await seller.read();
   let proposal = null;
   let shown = null;
   const close = openDesk({ records, notes, check, show: (result) => { shown = result; } });
@@ -160,7 +144,7 @@ export async function delegateInNetwork({ engine, product, check, signal, fetchI
         return {};
       },
     });
-    return { peer, brief, proposal, shown, answer: result.text };
+    return { status: "ran", peer, brief, proposal, shown, answer: result.text };
   } finally {
     close();
   }

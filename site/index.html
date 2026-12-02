@@ -4,44 +4,44 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>ClearPath · Will the sofa get round the corner?</title>
-  <meta name="description" content="ClearPath checks every delivery box against your own measured route, in your browser, and asks the seller's agent for another way to deliver when one box won't fit.">
+  <meta name="description" content="ClearPath asks the seller's own agent for another way to pack your sofa, then checks every box against your measured route in your browser. Your floorplan never leaves the tab.">
   <link rel="stylesheet" href="./site/style.css">
   <script type="module" src="./site/app.js"></script>
 </head>
 <body data-phase="loading">
   <main class="shell">
+    <header class="brand">
+      <span class="wordmark">ClearPath</span>
+      <span class="tagline">Checks a sofa gets round your hall before you order</span>
+      <span class="sample-badge" id="sample-badge">Sample flat</span>
+    </header>
     <section class="panel" aria-labelledby="headline">
-      <header class="brand">
-        <span class="wordmark">ClearPath</span>
-        <span class="sample-badge" id="sample-badge">Sample flat</span>
-      </header>
       <div class="story" aria-live="polite">
-        <p class="kicker">Three-seat sofa · third-floor walk-up</p>
+        <p class="kicker">Three-seat sofa · route from the landing</p>
         <h1 id="headline">Will one big box get round this corner?</h1>
-        <p id="detail" class="detail">Sample walk-up flat. The shopper's sofa arrives in one carton.</p>
+        <p id="detail" class="detail">Sample flat. The shopper's sofa arrives in one carton.</p>
       </div>
       <ul class="options" aria-label="Delivery options">
         <li class="option" id="option-one" data-tone="pending">
           <svg class="option-icon" viewBox="0 0 48 24" aria-hidden="true"><rect x="2" y="5" width="44" height="14" rx="1.5"/></svg>
-          <div><strong>One big box</strong><span class="status"><span class="glyph" aria-hidden="true"></span><span id="one-status">Checking the route…</span></span></div>
+          <div><strong>One big box <span class="source">Sample</span></strong><span class="status"><span class="glyph" aria-hidden="true"></span><span id="one-status">Checking the route…</span></span></div>
         </li>
-        <li class="option" id="option-three" data-tone="idle">
-          <svg class="option-icon" viewBox="0 0 48 24" aria-hidden="true"><rect x="2" y="5" width="13" height="14" rx="1.5"/><rect x="17.5" y="5" width="13" height="14" rx="1.5"/><rect x="33" y="5" width="13" height="14" rx="1.5"/></svg>
-          <div><strong>Three smaller boxes</strong><span class="status"><span class="glyph" aria-hidden="true"></span><span id="three-status">Not tried yet</span></span></div>
+        <li class="option" id="option-alt" data-tone="idle">
+          <svg class="option-icon" id="alt-icon" viewBox="0 0 48 24" aria-hidden="true"><rect x="2" y="5" width="13" height="14" rx="1.5"/><rect x="17.5" y="5" width="13" height="14" rx="1.5"/><rect x="33" y="5" width="13" height="14" rx="1.5"/></svg>
+          <div><strong><span id="alt-title">Three smaller boxes</span> <span class="source" id="alt-source">Sample</span></strong><span class="status"><span class="glyph" aria-hidden="true"></span><span id="alt-status">Not tried yet</span></span></div>
         </li>
       </ul>
-      <div class="actions">
-        <button id="swap" class="primary" type="button" hidden>Try the sample swap</button>
-        <button id="replay" class="quiet" type="button" hidden>Replay</button>
-      </div>
-      <section class="live" aria-labelledby="ask">
-        <div class="live-row">
-          <button id="ask" class="live-button" type="button"><span class="live-dot" aria-hidden="true"></span><span id="ask-label">Ask SplitBox</span></button>
-          <div class="live-note">
-            <p>Ask the seller's own agent for another way to deliver.</p>
-            <label class="seller-pick">Test seller <select id="seller" aria-label="Test seller to ask"></select></label>
-          </div>
+      <section class="live" aria-label="Ask the seller">
+        <div class="ask-row">
+          <button id="ask" class="primary ask-button" type="button"><span class="live-dot" aria-hidden="true"></span><span id="ask-label">Ask SplitBox</span></button>
+          <button id="swap" class="quiet" type="button" hidden>Try the sample swap</button>
+          <button id="replay" class="quiet" type="button" hidden>Replay</button>
         </div>
+        <div class="ask-setup">
+          <label class="seller-pick">Test seller <select id="seller" aria-label="Test seller to ask"></select></label>
+          <div class="finish" id="finish" role="radiogroup" aria-label="Finish"></div>
+        </div>
+        <p class="byok"><span id="byok-text">Runs SplitBox's own agent on your Otari key, under $0.001 an ask.</span> <button id="forget-home" class="text-button" type="button" hidden>Forget Otari key</button></p>
         <div id="ask-result" class="ask-result" aria-live="polite" hidden></div>
       </section>
       <footer class="controls">
@@ -85,7 +85,7 @@
       <canvas id="stage" role="img" aria-label="Floor plan: one big sofa box is moving along the hall toward a corner."></canvas>
       <p class="stage-tag" id="stage-tag" aria-hidden="true" hidden>Three smaller boxes</p>
       <nav class="doc-links" aria-label="Evidence"><a href="results.html">Results</a><a href="conformance.html">Conformance</a></nav>
-      <p class="stage-note" id="stage-note" aria-hidden="true">Sample data · flat route check</p>
+      <p class="stage-note" id="stage-note" aria-hidden="true">Sample data · flat-route check from the landing</p>
     </section>
   </main>
 
@@ -97,14 +97,15 @@
       <p class="promise">Your floorplan stays here.</p>
       <p class="sent-label" id="consent-sent">SplitBox gets only this:</p>
       <blockquote id="consent-brief" class="brief"></blockquote>
+      <label class="remember"><input type="checkbox" id="consent-remember"> Remember for this tab</label>
       <div class="consent-actions">
         <button id="consent-deny" class="quiet" type="button">Don't allow</button>
-        <button id="consent-allow" class="primary" type="button">Allow</button>
+        <button id="consent-allow" class="primary" type="button">Allow once</button>
       </div>
     </div>
     <div id="consent-key" hidden>
       <h2>Connect your AI account</h2>
-      <p>The seller's agent runs in this tab on your own Otari account. You pay for your own model calls.</p>
+      <p id="key-what">The seller's agent runs in this tab on your own Otari account, under $0.001 an ask. Your key stays in this tab only: closing the tab forgets it.</p>
       <button id="key-connect" class="primary" type="button">Connect with Otari</button>
       <form id="key-form" class="key-form">
         <label for="key-input">Or paste an Otari key</label>
@@ -114,7 +115,8 @@
         </div>
       </form>
       <p id="key-note" class="key-note" aria-live="polite"></p>
-      <div class="consent-actions">
+      <div class="consent-actions spread">
+        <button id="key-forget" class="text-button" type="button">Forget Otari key</button>
         <button id="key-cancel" class="quiet" type="button">Cancel</button>
       </div>
     </div>

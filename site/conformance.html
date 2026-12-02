@@ -13,13 +13,14 @@
 <main class="doc">
   <p class="eyebrow">Conformance</p>
   <h1>Seven checks, run in your browser.</h1>
-  <p class="lead">The Open Agentic Web profile calls a site interoperable when it can show seven things. Each one runs here, on the same runtime and the same code as the home page, against ClearPath and two test sellers on their own origins.</p>
+  <p class="lead">The Open Agentic Web profile calls a site interoperable when it can show seven things. Each one runs here, on the same runtime and the same shared pieces as the home page (the seller ask, the offer check and fit-kit), against ClearPath and two test publishers on their own origins.</p>
   <p class="note"><b>Profile 0.2 and 0.3.</b> The rules cite version 0.2 of the specification. Version 0.3 fixes links and typos; the seven checks read the same in both, and ClearPath was checked against each.</p>
+  <p class="note"><b>Sponsor's partner check.</b> Cognizant's <code>check_partner.mjs</code>, run as an outside caller against all three origins, passes on each: <code>clearpath_scout</code>, <code>splitbox_offers</code> and <code>fernhouse_offers</code>. ClearPath's action bridge shares one public read, <code>apply_offer</code>, which checks a proposal against the seller's published records and notes. Called from another site it sees no home and decides no fit.</p>
   <p class="note"><b>Test sellers.</b> SplitBox and Fernhouse are test publishers made for ClearPath. They aren't shops and have no tie to any retailer.</p>
   <section class="keybox" aria-labelledby="key-title">
     <h2 id="key-title">Your Otari key</h2>
-    <p>Checks 2, 3, 4 and 6 call a real model on your own account, a fraction of a cent each. Your key stays in this tab and goes only to Otari. The other checks need no key.</p>
-    <div class="key-row"><input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="otk_…" aria-label="Otari key"><button id="key-connect" type="button">Connect with Otari</button></div>
+    <p>Checks 2, 3, 4 and 6 call a real model on your own account, a fraction of a cent each. Your key stays in this tab and goes only to Otari; closing the tab forgets it. Every run that contacts a seller asks you first. The other checks need no key.</p>
+    <div class="key-row"><input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="otk_…" aria-label="Otari key"><button id="key-connect" type="button">Connect with Otari</button><button id="key-forget" type="button" class="ghost">Forget Otari key</button></div>
     <p id="key-note" class="small" aria-live="polite"></p>
   </section>
   <ol class="checks" id="checks"></ol>

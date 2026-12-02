@@ -1,11 +1,11 @@
 import { Engine } from "../runtime/engine.js";
 import { browserMockCompletion } from "../runtime/llm.js";
 import { OtariConnect } from "../runtime/otari-connect.js";
-import { loadTabByokSetup } from "../runtime/byok.js";
 import { askForAnotherWay, delegateInNetwork, linkSeller } from "./ask.js";
+import { finishConnect, forgetKey, keepKey, tabKey } from "./key.js";
 import { checkFit } from "./offer.js";
 import { sampleHome } from "./sample.js";
-import { SELLERS } from "./sellers.js";
+import { SELLERS, productFor } from "./sellers.js";
 
 const SITE = new URL("../", import.meta.url).href.replace(/\/$/, "");
 const host = (url) => new URL(url).host;
@@ -27,14 +27,14 @@ function streamed(result) {
   return new Response(chunks.map((c) => `data: ${JSON.stringify(c)}\n\n`).join("") + "data: [DONE]\n\n", { headers: { "Content-Type": "text/event-stream" } });
 }
 
-async function watched(run) {
+async function watched(run, key = "") {
   const seen = [];
   const real = window.fetch;
   window.fetch = async (input, init = {}) => {
     const url = new URL(typeof input === "string" ? input : input.url, location.href);
     const auth = new Headers(init.headers ?? (input instanceof Request ? input.headers : undefined)).get("authorization");
     const body = typeof init.body === "string" && init.body.startsWith("{") ? JSON.parse(init.body) : null;
-    const request = { host: url.host, path: url.pathname, method: init.method ?? "GET", key: auth ? auth.slice(-4) : null, model: body?.model ?? null, thinking: body?.reasoning_effort ?? null, body: typeof init.body === "string" ? init.body : "", status: null };
+    const request = { host: url.host, path: url.pathname, method: init.method ?? "GET", keyed: !auth ? null : key && auth === `Bearer ${key}` ? "yours" : "another", model: body?.model ?? null, thinking: body?.reasoning_effort ?? null, body: typeof init.body === "string" ? init.body : "", status: null };
     seen.push(request);
     if (url.host === "router.invalid") return streamed(browserMockCompletion(body.messages, body.tools));
     const response = await real(input, init);
@@ -54,9 +54,13 @@ function liveEngine(key, { modelOverride = "", originUrl = SITE } = {}) {
   return new Engine({ originUrl, byokKey: key, routerOverride: OtariConnect.routerFor(key), modelOverride, sandboxWorkerUrl: `${SITE}/runtime/sandbox-worker.js` });
 }
 
-const needKey = (key) => (key ? null : { ok: false, lines: ["Add your Otari key at the top of this page first. It stays in this tab and goes only to Otari."] });
+const needKey = (key) => (key ? null : { ok: false, lines: ["Add your Otari key at the top of this page first. It stays in this tab, goes only to Otari, and closing the tab forgets it."] });
 
-const modelLines = (seen) => seen.filter((r) => r.method === "POST" && r.model).map((r, n) => `Model call ${n + 1}: ${r.method} ${r.host}${r.path} · ${r.model} · thinking ${r.thinking ?? "not sent"} · key ends ${r.key ?? "—"} · HTTP ${r.status}`);
+const KEYED = { yours: "your key in the Authorization header", another: "a different key", null: "no key" };
+const modelLines = (seen) => seen.filter((r) => r.method === "POST" && r.model).map((r, n) => `Model call ${n + 1}: ${r.method} ${r.host}${r.path} · ${r.model} · thinking ${r.thinking ?? "not sent"} · ${KEYED[r.keyed]} · HTTP ${r.status}`);
+
+const confirmWith = (ask, seller) => async (info) => ((await ask({ peerLabel: `${seller.name}'s ${info.network}`, peerOrigin: info.origin, brief: info.brief })) === "allow" ? "allow" : "deny");
+const declined = (seller) => ({ ok: false, lines: [`You chose “Don’t allow”, so nothing was sent to ${seller.name} and this run didn't happen.`] });
 
 function verdictLine(result) {
   if (result.status === "offer") {
@@ -68,14 +72,14 @@ function verdictLine(result) {
   return `Unavailable: ${result.reason.replace(/\.+$/, "")}. Nothing was decided about the route.`;
 }
 
-async function heroRun({ key, seller = SPLITBOX, modelOverride = "", home = sampleHome(), link = seller.link, allow = async () => "allow" }) {
+async function heroRun({ key, ask, seller = SPLITBOX, modelOverride = "", home = sampleHome(), link = seller.link, allow = confirmWith(ask, seller) }) {
   const engine = liveEngine(key, { modelOverride });
   const started = performance.now();
   const { seen, value } = await watched(async () => {
     await engine.loadTop();
     linkSeller(engine, link);
-    return askForAnotherWay({ engine, product: seller.product, home, consent: allow, check: async (packages) => checkFit(home, packages) });
-  });
+    return askForAnotherWay({ engine, product: productFor(seller), home, consent: allow, check: async (packages) => checkFit(home, packages) });
+  }, key);
   return { engine, seen, result: value, seconds: ((performance.now() - started) / 1000).toFixed(1) };
 }
 
@@ -102,33 +106,35 @@ async function publicFiles() {
   return { ok, lines };
 }
 
-async function defaultPath({ key }) {
+async function defaultPath({ key, ask }) {
   const missing = needKey(key);
   if (missing) return missing;
   const manifest = await fetchJson(`${SITE}/agent-manifest.json`);
   const network = await fetchJson(`${SITE}/clearpath_scout.network.json`);
-  const { seen, result, seconds } = await heroRun({ key });
+  const { seen, result, seconds } = await heroRun({ key, ask });
+  if (result.status === "declined") return declined(SPLITBOX);
   const calls = seen.filter((r) => r.method === "POST" && r.model);
-  const ok = result.status === "offer" && calls.length === 1 && calls.every((r) => r.model === network.llm_config.model_name && r.thinking === network.llm_config.reasoning_effort && r.key === key.slice(-4) && r.status === 200);
+  const ok = result.status === "offer" && calls.length === 1 && calls.every((r) => r.model === network.llm_config.model_name && r.thinking === network.llm_config.reasoning_effort && r.keyed === "yours" && r.status === 200);
   return {
     ok,
     lines: [
       `Manifest router ${manifest.llm_router.base_url}; network model ${network.llm_config.model_name}, thinking ${network.llm_config.reasoning_effort}. No model was picked in this tab, so the runtime used those${OtariConnect.routerFor(key) !== OtariConnect.ROUTER ? `, on Otari's EU address ${OtariConnect.routerFor(key)}` : ""}.`,
       ...modelLines(seen),
-      `Other requests: ${seen.length - calls.length}, none with the key: ${seen.filter((r) => !calls.includes(r)).some((r) => r.key) ? "FAILED" : "checked"}.`,
+      `Other requests: ${seen.length - calls.length}, none with the key: ${seen.filter((r) => !calls.includes(r)).some((r) => r.keyed) ? "FAILED" : "checked"}.`,
       verdictLine(result),
       `${seconds} s from the first request to the checked verdict.`,
     ],
   };
 }
 
-async function overridePath({ key, model }) {
+async function overridePath({ key, ask, model }) {
   const missing = needKey(key);
   if (missing) return missing;
-  const { seen, result, seconds } = await heroRun({ key, modelOverride: model });
+  const { seen, result, seconds } = await heroRun({ key, ask, modelOverride: model });
+  if (result.status === "declined") return declined(SPLITBOX);
   const calls = seen.filter((r) => r.method === "POST" && r.model);
   return {
-    ok: calls.length > 0 && calls.every((r) => r.model === model && r.key === key.slice(-4) && r.status === 200) && result.status !== "unavailable",
+    ok: calls.length > 0 && calls.every((r) => r.model === model && r.keyed === "yours" && r.status === 200) && result.status !== "unavailable",
     lines: [
       `You picked ${model} in this tab. The runtime sends it in place of the site's model, and drops the site's thinking setting.`,
       ...modelLines(seen),
@@ -138,7 +144,7 @@ async function overridePath({ key, model }) {
   };
 }
 
-async function delegation({ key }) {
+async function delegation({ key, ask }) {
   const missing = needKey(key);
   if (missing) return missing;
   const engine = liveEngine(key);
@@ -146,8 +152,9 @@ async function delegation({ key }) {
   const started = performance.now();
   const { seen, value } = await watched(async () => {
     await engine.loadTop();
-    return delegateInNetwork({ engine, product: SPLITBOX.product, check: async (packages) => checkFit(home, packages) });
-  });
+    return delegateInNetwork({ engine, product: productFor(SPLITBOX), check: async (packages) => checkFit(home, packages), consent: confirmWith(ask, SPLITBOX) });
+  }, key);
+  if (value.status === "declined") return declined(SPLITBOX);
   const steps = engine.trace.events.filter((e) => e.phase === "start" && (e.kind === "agent" || e.kind === "tool")).map((e) => (e.kind === "agent" ? `agent ${e.agent} runs (${e.origin})` : `→ ${e.tool}`));
   const action = engine.trace.events.find((e) => e.kind === "tool" && e.phase === "end" && e.tool === "website_apply_offer");
   const shown = value.shown;
@@ -165,18 +172,21 @@ async function delegation({ key }) {
 async function namedBorrow({ key, ask, seller }) {
   const origin = sellerOrigin(seller);
   let said = null;
+  const confirm = confirmWith(ask, seller);
   const allow = async (info) => {
-    said = await ask({ peerLabel: `${seller.name}'s ${info.network}`, peerOrigin: info.host, brief: info.brief });
-    return said === "allow" ? "allow" : "deny";
+    said = await confirm(info);
+    return said;
   };
   if (!key) {
     const { seen } = await watched(async () => {
       const engine = new Engine({ originUrl: SITE });
       await engine.loadTop();
       linkSeller(engine, seller.link);
-      return askForAnotherWay({ engine, product: seller.product, home: sampleHome(), consent: async (info) => { await allow(info); return "deny"; } });
+      return askForAnotherWay({ engine, product: productFor(seller), home: sampleHome(), consent: async (info) => { await allow(info); return "deny"; } });
     });
-    return { ok: seen.every((r) => r.host === location.host), lines: [`You chose “${said === "allow" ? "Allow" : "Don’t allow"}”. Without a key this page stops there.`, `Requests to ${host(origin)}: ${seen.filter((r) => r.host === host(origin)).length}. Model calls: 0.`] };
+    const quiet = seen.every((r) => r.host === location.host);
+    if (said === "allow") return { ok: false, lines: [`You chose “Allow once”, but without an Otari key this page stops before ${seller.name}'s agent can run. Add your key at the top, then run it again.`, `Requests to ${host(origin)}: ${seen.filter((r) => r.host === host(origin)).length}. Model calls: 0.`] };
+    return { ok: quiet, lines: ["You chose “Don’t allow”.", `Requests to ${host(origin)}: ${seen.filter((r) => r.host === host(origin)).length}. Model calls: 0.`] };
   }
   const { seen, result, engine, seconds } = await heroRun({ key, seller, allow });
   const toSeller = seen.filter((r) => r.host === host(origin));
@@ -190,7 +200,7 @@ async function namedBorrow({ key, ask, seller }) {
     lines: [
       `You allowed ${host(origin)}. Only then did this tab fetch ${fetched ? `${fetched.fetchedUrls.manifest} and ${fetched.fetchedUrls.hocon.replace("/./", "/")}` : "nothing"}, the exact network named ${linkedName(seller)}.`,
       `Agents that ran, all in this tab, on your router: ${agents.join(", ")}.`,
-      `Requests to ${host(origin)}: ${toSeller.length}, all ${[...new Set(toSeller.map((r) => r.method))].join("/")}, ${toSeller.some((r) => r.key) ? "one with the key" : "none with the key"}.`,
+      `Requests to ${host(origin)}: ${toSeller.length}, all ${[...new Set(toSeller.map((r) => r.method))].join("/")}, ${toSeller.some((r) => r.keyed) ? "one with the key" : "none with the key"}.`,
       verdictLine(result),
       `${seconds} s.`,
     ],
@@ -199,18 +209,19 @@ async function namedBorrow({ key, ask, seller }) {
 
 const linkedName = (seller) => seller.link.split("/").pop();
 
-async function missingName() {
+async function missingName({ ask }) {
   const wrong = `${sellerOrigin(SPLITBOX)}/splitbox_offers_v9`;
   const { seen, value } = await watched(async () => {
     const engine = new Engine({ originUrl: SITE });
     await engine.loadTop();
     linkSeller(engine, wrong);
-    return askForAnotherWay({ engine, product: SPLITBOX.product, home: sampleHome(), consent: async () => "allow" });
+    return askForAnotherWay({ engine, product: productFor(SPLITBOX), home: sampleHome(), consent: confirmWith(ask, SPLITBOX) });
   });
+  if (value.status === "declined") return declined(SPLITBOX);
   const paths = seen.filter((r) => r.host === host(wrong)).map((r) => r.path);
   return {
-    ok: value.status === "unavailable" && !paths.some((p) => p.endsWith(".network.json")),
-    lines: [`Linked to ${wrong}.`, verdictLine(value), `Fetched from ${host(wrong)}: ${[...new Set(paths)].join(", ")}. No other network was loaded or run.`],
+    ok: value.status === "unavailable" && !paths.some((p) => p.endsWith(".network.json") || p.startsWith("/offers/")),
+    lines: [`Linked to ${wrong}.`, verdictLine(value), `Fetched from ${host(wrong)}: ${[...new Set(paths)].join(", ")}. No other network was loaded or run, and no records or notes were read.`],
   };
 }
 
@@ -222,18 +233,18 @@ async function keyStaysHome({ ask }) {
   const { seen } = await watched(async () => {
     await engine.loadTop();
     return engine.run("Go.");
-  });
+  }, TEST_KEY);
   const declared = (await fetchJson(`${peer}/agent-manifest.json`)).llm_router.base_url;
   const named = (await fetchJson(`${peer}/other_router.json`)).llm_config.model_name;
   const toRouter = seen.filter((r) => r.host === "router.invalid");
   const toPeer = seen.filter((r) => r.host === host(peer));
   const peerCalls = engine.trace.events.filter((e) => e.kind === "model_call" && e.phase === "start" && e.origin === host(peer));
   return {
-    ok: toRouter.length > 0 && toRouter.every((r) => r.key === TEST_KEY.slice(-4)) && toPeer.every((r) => !r.key) && !seen.some((r) => r.host === host(declared)) && seen.every((r) => !r.body.includes(TEST_KEY)),
+    ok: toRouter.length > 0 && toRouter.every((r) => r.keyed === "yours") && toPeer.every((r) => !r.keyed) && !seen.some((r) => r.host === host(declared)) && seen.every((r) => !r.body.includes(TEST_KEY)),
     lines: [
-      `This run's test key ends ${TEST_KEY.slice(-4)}. The caller's router is router.invalid, answered in this tab by a stand-in model.`,
-      `${toRouter.length} model calls went to router.invalid, ${toRouter.every((r) => r.key === TEST_KEY.slice(-4)) ? "each with the key in its Authorization header" : "not all with the key"}.`,
-      `${toPeer.length} requests went to ${host(peer)} for public files: ${toPeer.some((r) => r.key) ? "one carried the key" : "none carried the key"}. No request body anywhere held the key.`,
+      "This run uses a made-up test key, not yours. The caller's router is router.invalid, answered in this tab by a stand-in model.",
+      `${toRouter.length} model calls went to router.invalid, ${toRouter.every((r) => r.keyed === "yours") ? "each with the test key in its Authorization header" : "not all with the test key"}.`,
+      `${toPeer.length} requests went to ${host(peer)} for public files: ${toPeer.some((r) => r.keyed) ? "one carried the key" : "none carried the key"}. No request body anywhere held the key.`,
       `The peer's manifest asks for ${declared}. Requests sent there: ${seen.filter((r) => r.host === host(declared)).length}.`,
       `Its agent ran on ${[...new Set(peerCalls.map((e) => e.model))].join(", ") || "the caller's model"}, the caller's choice, not ${named}.`,
     ],
@@ -242,7 +253,7 @@ async function keyStaysHome({ ask }) {
 
 const CANARY = { label: "PLANCANARY-7740", address: "Flat 4B, 17 Canary Row, Testville ZX1 9QQ", widths: ["1103 mm", "803 mm", "997 mm", "951 mm"] };
 
-async function privatePlan({ key }) {
+async function privatePlan({ key, ask }) {
   const missing = needKey(key);
   if (missing) return missing;
   const home = sampleHome();
@@ -253,7 +264,8 @@ async function privatePlan({ key }) {
   [e[0].width, e[1].clear, e[2].width] = CANARY.widths;
   [e[3].width, e[4].width] = [CANARY.widths[3], CANARY.widths[3]];
   const markers = [CANARY.label, "Canary Row", "ZX1 9QQ", "1103", "803", "997", "951"];
-  const { seen, result, engine } = await heroRun({ key, home });
+  const { seen, result, engine } = await heroRun({ key, ask, home });
+  if (result.status === "declined") return declined(SPLITBOX);
   const outgoing = seen.filter((r) => r.host !== location.host);
   const hits = outgoing.flatMap((r) => markers.filter((m) => `${r.path} ${r.body}`.includes(m)).map((m) => `${m} → ${r.host}`));
   const handed = engine.trace.events.find((e) => e.kind === "remote_call" && e.phase === "start");
@@ -314,7 +326,7 @@ async function unreachable() {
   await engine.loadTop();
   engine.runtimeAllowedPeers.add(new URL(link).origin);
   linkSeller(engine, link);
-  const result = await askForAnotherWay({ engine, product: SPLITBOX.product, home: sampleHome(), consent: async () => "allow" });
+  const result = await askForAnotherWay({ engine, product: productFor(SPLITBOX), home: sampleHome(), consent: async () => "allow" });
   return { ok: result.status === "unavailable" && !result.fit, lines: [`Linked to ${link}, a seller that can't be reached.`, verdictLine(result), "The page shows “unavailable”. It never says the sofa doesn't fit."] };
 }
 
@@ -326,18 +338,18 @@ const CHECKS = [
   },
   {
     spec: "Load and run that network in a browser with the site’s published default router and model; if BYOK is offered, also demonstrate the user-selected path.",
-    body: "The published default router is Otari and the default model is Gemini 3.1 Flash Lite with thinking off. The first run asks SplitBox on that default with your key. The second runs the same ask on a model you pick here. Each prints a receipt of every model call, with the key shown only by its last four characters.",
+    body: "The published default router is Otari and the default model is Gemini 3.1 Flash Lite with thinking off. The first run asks SplitBox on that default with your key. The second runs the same ask on a model you pick here. Each asks you first, then prints a receipt of every model call. Receipts say only whether your key was in the Authorization header; no part of it is printed.",
     recorded: "check2",
     runs: [
-      { label: "Run on the default router and model", run: defaultPath, key: true },
-      { label: "Run on the model picked here", run: overridePath, key: true, model: true },
+      { label: "Run on the default router and model (asks you first)", run: defaultPath, key: true },
+      { label: "Run on the model picked here (asks you first)", run: overridePath, key: true, model: true },
     ],
   },
   {
     spec: "Call an internal agent and at least one grounded capability through MCP or a registered local site action.",
-    body: "This runs ClearPath's whole network: delivery_scout asks the linked seller, then hands the proposal to the internal agent offer_clerk, which calls the page's registered action apply_offer. The runtime checks the call's arguments against the action's JSON Schema before the page checks every package on the route. The timed Ask button on the home page skips these extra model turns and calls the same action from the page's own code.",
+    body: "This runs ClearPath's whole network: delivery_scout asks the linked seller, then hands the proposal to the internal agent offer_clerk, which calls the page's registered action apply_offer. The runtime checks the call's arguments against the action's JSON Schema before the page checks every package on the route. Nothing is read from SplitBox until you allow it. The timed Ask button on the home page skips these extra model turns and calls the same action from the page's own code.",
     recorded: "check3",
-    runs: [{ label: "Run ClearPath's full network", run: delegation, key: true }],
+    runs: [{ label: "Run ClearPath's full network (asks you first)", run: delegation, key: true }],
   },
   {
     spec: "After user approval, load an exact named network from a second origin and run it locally in the caller’s browser.",
@@ -346,12 +358,12 @@ const CHECKS = [
     runs: [
       { label: "Ask SplitBox (asks you first)", run: (o) => namedBorrow({ ...o, seller: SPLITBOX }), key: true },
       { label: "Ask Fernhouse with the same code (asks you first)", run: (o) => namedBorrow({ ...o, seller: FERNHOUSE }), key: true },
-      { label: "Link to a network SplitBox doesn't publish", run: missingName },
+      { label: "Link to a network SplitBox doesn't publish (asks you first)", run: missingName },
     ],
   },
   {
     spec: "When a user key is active, show that the second site never receives it and cannot change the caller’s router.",
-    body: "A caller with a test key runs a network from SplitBox's origin whose manifest names a different router and model. This page watches every request.",
+    body: "A caller with a made-up test key runs a network from SplitBox's origin whose manifest names a different router and model. This page wraps its own fetch and logs every request the run makes.",
     runs: [{ label: "Run with a test key and watch the requests", run: keyStaysHome }],
   },
   {
@@ -359,7 +371,7 @@ const CHECKS = [
     body: "The first run asks SplitBox while this tab holds a made-up private plan with an address and odd widths, then searches every outgoing request for them. The second gives a test caller two private fields and lets exactly one go to a named peer.",
     recorded: "check6",
     runs: [
-      { label: "Ask SplitBox with a private plan in the tab", run: privatePlan, key: true },
+      { label: "Ask SplitBox with a private plan in the tab (asks you first)", run: privatePlan, key: true },
       { label: "Allow one named field to a test peer", run: grantedField },
     ],
   },
@@ -394,7 +406,7 @@ function asker(place) {
   return (info) => new Promise((resolve) => {
     const card = document.createElement("div");
     card.className = "ask";
-    card.innerHTML = `<p>Run <b>${escape(info.peerLabel)}</b> from ${escape(info.peerOrigin)} in this tab?${info.brief ? ` It gets only: “${escape(info.brief)}”` : ""}</p><p class="promise">Your floorplan stays here.</p><div><button type="button" data-answer="allow">Allow</button><button type="button" class="ghost" data-answer="decline">Don’t allow</button></div>`;
+    card.innerHTML = `<p>Run <b>${escape(info.peerLabel)}</b> from <b>${escape(info.peerOrigin)}</b> in this tab?${info.brief ? ` It gets only: “${escape(info.brief)}”` : ""}</p><p class="promise">Your floorplan stays here. Nothing is fetched from that site until you allow it.</p><div><button type="button" data-answer="allow">Allow once</button><button type="button" class="ghost" data-answer="decline">Don’t allow</button></div>`;
     place.append(card);
     card.addEventListener("click", (event) => {
       const answer = event.target.closest("[data-answer]")?.dataset.answer;
@@ -410,14 +422,20 @@ function keyNow() {
 }
 
 async function boot() {
-  const connected = await OtariConnect.finish();
-  if (connected) document.querySelector("#key-note").textContent = connected.message;
-  const saved = loadTabByokSetup().key;
+  const note = document.querySelector("#key-note");
+  const connected = await finishConnect();
+  if (connected) note.textContent = connected.message;
+  const saved = tabKey().key;
   if (saved?.startsWith("otk_")) document.querySelector("#key").value = saved;
-  document.querySelector("#key-connect").addEventListener("click", () => OtariConnect.connect((text) => { document.querySelector("#key-note").textContent = text; }));
+  document.querySelector("#key-connect").addEventListener("click", () => OtariConnect.connect((text) => { note.textContent = text; }));
   document.querySelector("#key").addEventListener("change", () => {
     const key = keyNow();
-    if (key) OtariConnect.saveKey(key);
+    if (key) keepKey(key);
+  });
+  document.querySelector("#key-forget").addEventListener("click", () => {
+    forgetKey();
+    document.querySelector("#key").value = "";
+    note.textContent = "Forgotten. No Otari key is kept in this browser for ClearPath.";
   });
   const recorded = await fetchJson(`${SITE}/evidence/live-gate.json`).then((gate) => gate.conformance ?? null, () => null);
   render(recorded);

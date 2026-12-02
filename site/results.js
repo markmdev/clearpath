@@ -65,33 +65,34 @@ export function render(fixtures, gate) {
   const score = gate ? scoreGate(gate) : null;
   return `
   <p class="eyebrow">Results</p>
-  <h1>What ClearPath has shown, counted in your browser.</h1>
-  <p class="lead">This page reads the published evidence files and works the numbers out here. The fit fixtures are re-run with fit-kit in this tab as you load it.</p>
+  <h1>What ClearPath has shown, and what runs again in your browser.</h1>
+  <p class="lead">Two kinds of evidence, kept apart. <b>Re-run now:</b> the 20 fit fixtures are solved again by fit-kit in this tab as the page loads. <b>Recorded:</b> the timed live runs, the seller runs, the veto, the note flip and the egress checks happened on ${escape(gate?.date ?? "the recorded date")} against the test publishers; this page only counts them from <code>evidence/live-gate.json</code> and doesn't repeat them.</p>
   <div class="stats">
-    <div class="stat ${passed === fixtures.length ? "fit" : "jam"}"><b>${passed}/${fixtures.length}</b><span>fixtures where fit-kit, run just now, matches the independent label</span></div>
-    <div class="stat"><b>${falseClears + falseBlocks}</b><span>false clears or false blocks across ${checks.length} checks</span></div>
-    ${score ? `<div class="stat ${score.within === score.total ? "fit" : "jam"}"><b>${score.within}/${score.total}</b><span>live runs with a checked verdict painted within 5.0 s</span></div>
-    <div class="stat"><b>${seconds(score.p50)}</b><span>median live run · slowest ${seconds(score.max)}</span></div>` : ""}
+    <div class="stat ${passed === fixtures.length ? "fit" : "jam"}"><b>${passed}/${fixtures.length}</b><span>Re-run now: fixtures where fit-kit matches the separate label</span></div>
+    <div class="stat"><b>${falseClears + falseBlocks}</b><span>Re-run now: false clears or false blocks across ${checks.length} checks on this set</span></div>
+    ${score ? `<div class="stat ${score.within === score.total ? "fit" : "jam"}"><b>${score.within}/${score.total}</b><span>Recorded: live runs with a checked verdict painted within 5.0 s</span></div>
+    <div class="stat"><b>${seconds(score.p50)}</b><span>Recorded: median live run · slowest ${seconds(score.max)}</span></div>` : ""}
   </div>
 
-  <h2>The fit check: 20 fixtures, labelled without fit-kit</h2>
-  <p>${escape(fixtures.labelledBy)} Contact counts as a block; every wall gets a 10 mm tolerance. A search that runs out of budget says “unverified”, never “blocked”. Stairs and tilting return “unsupported”.</p>
+  <h2>Re-run now: 20 team-authored, separately labelled fixtures</h2>
+  <p>We wrote these fixtures ourselves; they test fit-kit against labels derived without it, not against real deliveries. ${escape(fixtures.labelledBy)} Contact counts as a block; every wall gets a 10 mm tolerance. fit-kit proposes paths over a lattice of positions and rotations and verifies each path's continuous sweep; every block carries an opening, headroom or turn certificate. A search that runs out of budget says “unverified”, never “blocked”. Stairs and tilting return “unsupported”.</p>
   ${fixtureTable(fixtures)}
 
-  ${gate ? `<h2>Ten timed live runs</h2>
+  ${gate ? `<h2>Recorded: ten timed live runs</h2>
   <p>${escape(gate.summary)}</p>
   <p class="small">Clock: ${escape(gate.clock)} Model ${score.models.map((m) => `<code>${escape(m)}</code>`).join(", ")}, thinking ${escape(gate.thinking)}, on ${escape(gate.router)}. ${escape(gate.date)}.</p>
   ${gateTable(gate)}
 
-  <h2>Sellers, the local veto and the conformance runs</h2>
+  <h2>Recorded: test publishers, the local veto and the conformance runs</h2>
   ${eventList(gate)}
 
-  <h2>Nothing private leaves the tab</h2>
+  <h2>Recorded: nothing private leaves the tab</h2>
   ${egressList(gate)}` : ""}
 
   <h2>fit-kit, on its own</h2>
-  <p>The fit check is a small Apache 2.0 library with no dependencies. It works in millimetres or inches, searches continuous position and rotation, verifies every swept path independently, and proves every block.</p>
-  <pre class="code">import { solve } from "clearpath";
+  <p>The fit check is a small Apache 2.0 library with no dependencies and its own licence file. Copy it into an empty folder and import it directly:</p>
+  <pre class="code">curl -sL https://github.com/markmdev/clearpath/archive/refs/heads/main.tar.gz | tar -xz --strip-components=1 clearpath-main/fit-kit</pre>
+  <pre class="code">import { solve } from "./fit-kit/index.js";
 
 const result = solve({
   route: { tolerance: "10 mm", elements: [

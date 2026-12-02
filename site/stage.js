@@ -68,7 +68,13 @@ export class Stage {
     }
     ctx.stroke();
     this.door(scene, camera, layers.leafRemoved);
-    this.roomLabels(scene, camera);
+    const covers = (layers.boxes ?? []).map((item) => {
+      const points = corners(item.pose, item.length, item.width).map(([x, y]) => camera.toScreen(x, y));
+      const xs = points.map((p) => p[0]);
+      const ys = points.map((p) => p[1]);
+      return { alpha: item.alpha, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+    });
+    this.roomLabels(scene, camera, covers);
 
     for (const trace of layers.traces ?? []) this.trace(camera, trace);
     for (const item of layers.boxes ?? []) this.box(camera, item);
@@ -135,7 +141,7 @@ export class Stage {
     }
   }
 
-  roomLabels(scene, camera) {
+  roomLabels(scene, camera, boxes = []) {
     const { ctx, dpr } = this;
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -151,7 +157,10 @@ export class Stage {
       const [ox, oy] = camera.toScreen(element.origin[0], element.origin[1]);
       const upright = element.kind !== "room" && Math.abs(ey - oy) > Math.abs(ex - ox);
       ctx.letterSpacing = "0.12em";
-      if (ctx.measureText(name.toUpperCase()).width > Math.hypot(ex - ox, ey - oy) - 24) continue;
+      const width = ctx.measureText(name.toUpperCase()).width;
+      if (width > Math.hypot(ex - ox, ey - oy) - 24) continue;
+      const half = upright ? [8, width / 2 + 6] : [width / 2 + 6, 8];
+      if (boxes.some((box) => box.alpha > 0 && box.x0 < x + half[0] && box.x1 > x - half[0] && box.y0 < y + half[1] && box.y1 > y - half[1])) continue;
       ctx.save();
       ctx.translate(x, y);
       if (upright) ctx.rotate(-Math.PI / 2);
@@ -253,6 +262,7 @@ export class Stage {
     const x = Math.max(6, Math.min(this.width - w - 6, cx - w / 2));
     const y = Math.max(6, top - 34);
     ctx.fillStyle = INK;
+    ctx.beginPath();
     roundRect(ctx, x, y, w, 24, 12);
     ctx.fill();
     ctx.fillStyle = PAPER;

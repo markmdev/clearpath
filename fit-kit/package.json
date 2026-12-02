@@ -7,6 +7,9 @@
   "exports": {
     ".": "./index.js"
   },
-  "files": ["*.js"],
+  "files": [
+    "*.js",
+    "LICENSE"
+  ],
   "sideEffects": false
 }
