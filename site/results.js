@@ -42,8 +42,8 @@ function fixtureTable(rows) {
 }
 
 function gateTable(gate) {
-  return `<div class="table"><table><thead><tr><th class="n">#</th><th>Device</th><th>Run</th><th>Seller</th><th class="n">Time</th><th class="n">Model calls</th><th>Model</th><th>Checked verdict</th><th>≤ 5.0 s</th></tr></thead><tbody>${gate.runs.map((r) => `
-    <tr><td class="n">${r.n}</td><td class="t">${escape(r.device)} ${escape(r.viewport)}</td><td>${escape(r.kind)}</td><td>${escape(r.seller)}</td><td class="n">${seconds(r.ms)}</td><td class="n">${r.completions}</td><td class="t"><code>${escape(r.model)}</code></td><td>${escape(r.verdict)}</td><td>${r.valid && r.ms <= 5000 ? '<span class="tag pass">yes</span>' : '<span class="tag fail">no</span>'}</td></tr>`).join("")}</tbody></table></div>`;
+  return `<div class="table"><table><thead><tr><th class="n">#</th><th>Device</th><th>Run</th><th class="n">Time</th><th class="n">Model calls</th><th>Checked verdict</th><th>≤ 5.0 s</th></tr></thead><tbody>${gate.runs.map((r) => `
+    <tr><td class="n">${r.n}</td><td class="t">${escape(r.device)} ${escape(r.viewport)}</td><td>${escape(r.kind)}</td><td class="n">${seconds(r.ms)}</td><td class="n">${r.completions}</td><td>${escape(r.verdict)}</td><td>${r.valid && r.ms <= 5000 ? '<span class="tag pass">yes</span>' : '<span class="tag fail">no</span>'}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
 function eventList(gate) {

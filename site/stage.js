@@ -151,6 +151,7 @@ export class Stage {
       const [ox, oy] = camera.toScreen(element.origin[0], element.origin[1]);
       const upright = element.kind !== "room" && Math.abs(ey - oy) > Math.abs(ex - ox);
       ctx.letterSpacing = "0.12em";
+      if (ctx.measureText(name.toUpperCase()).width > Math.hypot(ex - ox, ey - oy) - 24) continue;
       ctx.save();
       ctx.translate(x, y);
       if (upright) ctx.rotate(-Math.PI / 2);
